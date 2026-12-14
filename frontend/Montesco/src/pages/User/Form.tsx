@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Mail, Lock, Globe, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -22,7 +22,6 @@ export const UserForm: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isMaintenanceOpen, setIsMaintenanceOpen] = useState(false);
 
   // Estados de los campos del formulario
   const [name, setName] = useState('');
@@ -125,7 +124,7 @@ export const UserForm: React.FC = () => {
         </h2>
         
         {/* Alerta de Error */}
-        {error && !isMaintenanceOpen && (
+        {error && (
           <div className="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-2xl text-red-500 text-sm font-rem flex items-center gap-3">
             <AlertCircle size={18} />
             {error}
@@ -192,53 +191,7 @@ export const UserForm: React.FC = () => {
           </p>
         </div>
 
-        <div className="mt-8 flex items-center gap-4">
-          <div className="h-[1px] bg-white/10 flex-1"></div>
-          <span className="font-rem text-gray-500 text-sm uppercase">{t('USER.CONTINUE_WITH')}</span>
-          <div className="h-[1px] bg-white/10 flex-1"></div>
-        </div>
-
-        {/* Acceso con Google (Placeholder de Mantenimiento) */}
-        <button 
-          onClick={() => setIsMaintenanceOpen(true)}
-          className="w-full mt-8 py-4 border border-white/10 rounded-2xl font-rem flex items-center justify-center gap-3 hover:bg-white/5 transition-colors text-montesco-black dark:text-montesco-white"
-        >
-          <Globe size={20} /> {t('USER.GOOGLE_LOGIN')}
-        </button>
       </motion.div>
-
-      {/* Modal de Mantenimiento de Servicios Externos */}
-      <AnimatePresence>
-        {isMaintenanceOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsMaintenanceOpen(false)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-md"
-            ></motion.div>
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative bg-white dark:bg-montesco-black p-10 rounded-[40px] max-w-md w-full text-center border border-white/10 shadow-2xl"
-            >
-              <div className="w-20 h-20 bg-yellow-500/20 text-yellow-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                <AlertCircle size={40} />
-              </div>
-              <h3 className="text-3xl font-anton mb-4 text-montesco-black dark:text-montesco-white">AVISO</h3>
-              <p className="font-rem text-gray-500 leading-relaxed mb-8">{t('USER.MAINTENANCE')}</p>
-              <button 
-                onClick={() => setIsMaintenanceOpen(false)}
-                className="w-full py-4 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl"
-              >
-                Entendido
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };

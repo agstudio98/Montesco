@@ -59,14 +59,11 @@
   "USER": {
     "LOGIN_TITLE": "User Access",
     "SIGNUP_TITLE": "Create Account",
-    "GOOGLE_LOGIN": "Log in with Google",
-    "MAINTENANCE": "Connection not available, under maintenance.",
     "NO_ACCOUNT": "Don't have an account?",
     "HAVE_ACCOUNT": "Already have an account?",
     "SIGNUP_LINK": "Register here",
     "LOGIN_LINK": "Log in",
-    "REGISTER_BUTTON": "Register",
-    "CONTINUE_WITH": "Continue with"
+    "REGISTER_BUTTON": "Register"
   },
   "FOOTER": {
     "DESCRIPTION": "Minimalist design for the modern home. Curating the best for your space.",
