@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, X, Plus, CheckCircle, Search } from 'lucide-react';
+import { ShoppingBag, X, Plus, CheckCircle, Search, Truck, Star, Heart, BadgeCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import type { Product } from '../../data/products';
@@ -28,6 +28,7 @@ export const CatalogMain: React.FC = () => {
   // Estados de Filtros y Paginación
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [sortOrder, setSortOrder] = useState('relevance');
   const [currentPage, setCurrentPage] = useState(1);
   const productsPerPage = 8;
 
@@ -91,8 +92,16 @@ export const CatalogMain: React.FC = () => {
   // Lógica de Paginación Computada
   const indexOfLastProduct = currentPage * productsPerPage;
   const indexOfFirstProduct = indexOfLastProduct - productsPerPage;
-  const currentProducts = filteredProducts.slice(indexOfFirstProduct, indexOfLastProduct);
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortOrder === 'price-asc') return a.price - b.price;
+    if (sortOrder === 'price-desc') return b.price - a.price;
+    return 0;
+  });
+  const currentProducts = sortedProducts.slice(indexOfFirstProduct, indexOfLastProduct);
   const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+  const formatPrice = (price: number) => new Intl.NumberFormat(i18n.language === 'en' ? 'en-US' : 'es-AR', {
+    style: 'currency', currency: 'ARS', maximumFractionDigits: 0,
+  }).format(price);
 
   /**
    * Maneja el clic en un producto para ver detalles.
@@ -124,9 +133,16 @@ export const CatalogMain: React.FC = () => {
   if (loading) return <div className="py-24 text-center font-anton uppercase animate-pulse text-montesco-black dark:text-montesco-white">Cargando catálogo...</div>;
 
   return (
-    <div className="py-12">
+    <div className="py-8">
+      <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-montesco-brown-dark dark:text-montesco-brown-light">Montesco · tienda oficial</p>
+          <h2 className="text-3xl font-anton uppercase text-montesco-black dark:text-montesco-white">Encontrá lo que buscás</h2>
+        </div>
+        <p className="text-sm text-gray-500">{filteredProducts.length} publicaciones</p>
+      </div>
       {/* Barra de Filtros Reactiva */}
-      <div className="glass dark:glass-dark p-6 rounded-[30px] mb-12 flex flex-col md:flex-row gap-6 items-center">
+      <div className="mb-8 flex flex-col items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5 md:flex-row">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
           <input 
@@ -134,49 +150,62 @@ export const CatalogMain: React.FC = () => {
             placeholder={t('CATALOG.SEARCH')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white dark:bg-black/20 border border-gray-100 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark transition-all text-montesco-black dark:text-montesco-white"
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-12 pr-4 text-montesco-black transition-all focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark dark:border-white/10 dark:bg-black/20 dark:text-montesco-white"
           />
         </div>
-        <div className="flex gap-4 w-full md:w-auto">
+        <div className="flex w-full gap-3 md:w-auto">
           <select 
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="flex-1 md:flex-none px-8 py-4 glass dark:glass-dark rounded-2xl appearance-none bg-transparent text-montesco-black dark:text-montesco-white outline-none cursor-pointer"
+            className="flex-1 cursor-pointer rounded-xl border border-gray-200 bg-white px-4 py-3 text-montesco-black outline-none dark:border-white/10 dark:bg-montesco-black dark:text-montesco-white md:min-w-44"
           >
-            <option value="All" className="bg-white dark:bg-montesco-black">Todos</option>
-            <option value="Muebles" className="bg-white dark:bg-montesco-black">Muebles</option>
-            <option value="Decoración" className="bg-white dark:bg-montesco-black">Decoración</option>
-            <option value="Iluminación" className="bg-white dark:bg-montesco-black">Iluminación</option>
+            <option value="All" className="bg-white dark:bg-montesco-black">Todas las categorías</option>
+            {[...new Set(allProducts.map((product) => product.category))].map((category) => <option key={category} value={category} className="bg-white dark:bg-montesco-black">{category}</option>)}
+          </select>
+          <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} aria-label="Ordenar publicaciones" className="flex-1 cursor-pointer rounded-xl border border-gray-200 bg-white px-4 py-3 text-montesco-black outline-none dark:border-white/10 dark:bg-montesco-black dark:text-montesco-white md:min-w-48">
+            <option value="relevance">Orden: relevancia</option>
+            <option value="price-asc">Menor precio</option>
+            <option value="price-desc">Mayor precio</option>
           </select>
         </div>
       </div>
 
       {/* Grilla de Productos con animaciones de entrada */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {currentProducts.length > 0 ? currentProducts.map((product) => (
           <motion.div 
             key={product._id}
             onClick={() => handleProductClick(product)}
             whileHover={{ y: -8 }}
-            className="group card-modern bg-white dark:bg-montesco-glass-dark border border-gray-100 dark:border-white/10 cursor-pointer"
+            className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-lg dark:border-white/10 dark:bg-montesco-glass-dark"
           >
-            <div className="aspect-[4/5] relative overflow-hidden bg-gray-50 dark:bg-white/5 flex items-center justify-center p-12">
+            <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-white p-5 dark:bg-white/5">
               <img 
-                src={`https://api.dicebear.com/9.x/shapes/svg?seed=${product.name}&backgroundColor=transparent&shapeColor=5D4037`} 
+                src={product.image || `https://api.dicebear.com/9.x/shapes/svg?seed=${encodeURIComponent(product.name)}&backgroundColor=transparent&shapeColor=5D4037`}
                 alt={product.name} 
-                className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 dark:invert-[0.8] dark:sepia-[0.2]" 
+                className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
               />
+              <span className="absolute left-3 top-3 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-800">{product.condition || 'Nuevo'}</span>
+              <button aria-label={`Agregar ${product.name} a favoritos`} onClick={(e) => e.stopPropagation()} className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-gray-500 shadow-sm hover:text-red-500"><Heart size={17} /></button>
               <button 
                 onClick={(e) => { e.stopPropagation(); if(!user) setShowAuthModal(true); else addToCart(product); }}
-                className="absolute bottom-4 right-4 p-4 glass dark:glass-dark rounded-full opacity-0 group-hover:opacity-100 transition-all hover:bg-montesco-brown-dark hover:text-white"
+                aria-label={`Agregar ${product.name} al carrito`}
+                className="absolute bottom-3 right-3 rounded-full bg-montesco-brown-dark p-3 text-white shadow-md transition-transform hover:scale-105"
               >
-                <ShoppingBag size={20} />
+                <ShoppingBag size={18} />
               </button>
             </div>
-            <div className="p-6">
-              <p className="text-xs uppercase tracking-widest text-montesco-brown-dark dark:text-montesco-brown-light mb-2">{product.category}</p>
-              <h3 className="text-xl font-anton text-montesco-black dark:text-montesco-white">{product.name}</h3>
-              <p className="font-rem font-bold mt-2 text-2xl text-montesco-black dark:text-montesco-white">${product.price}</p>
+            <div className="border-t border-gray-100 p-4 dark:border-white/10">
+              <p className="mb-1 text-xs text-gray-500">{product.brand || product.category}</p>
+              <h3 className="line-clamp-2 min-h-10 text-sm leading-5 text-gray-800 dark:text-gray-100">{product.name}</h3>
+              <p className="mt-2 text-2xl font-medium tracking-tight text-montesco-black dark:text-montesco-white">{formatPrice(product.price)}</p>
+              {product.installments && product.installments > 1 && <p className="mt-1 text-sm text-green-700 dark:text-green-400">{product.installments} cuotas de {formatPrice(product.price / product.installments)}</p>}
+              <p className="mt-2 flex items-center gap-1 text-sm font-medium text-green-700 dark:text-green-400"><Truck size={15} /> {product.freeShipping ? 'Envío gratis' : 'Consultar envío'}</p>
+              <div className="mt-2 flex min-h-5 items-center gap-1 text-xs text-gray-500">
+                {product.rating != null && <><Star size={14} className="fill-amber-400 text-amber-400" /> {product.rating.toFixed(1)} <span>({product.reviewCount ?? 0})</span></>}
+                {product.countInStock != null && <span className="ml-auto">{product.countInStock > 0 ? `Stock: ${product.countInStock}` : 'Sin stock'}</span>}
+                {product.brand && <BadgeCheck size={14} className="ml-auto text-blue-600" />}
+              </div>
             </div>
           </motion.div>
         )) : (
@@ -208,14 +237,15 @@ export const CatalogMain: React.FC = () => {
               <button onClick={() => setSelectedProduct(null)} className="absolute top-8 right-8 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 z-10 text-montesco-black dark:text-montesco-white"><X size={24} /></button>
               <div className="w-full md:w-1/2 h-full bg-gray-50 dark:bg-white/5 flex items-center justify-center p-20">
                 <img 
-                  src={`https://api.dicebear.com/9.x/shapes/svg?seed=${selectedProduct.name}&backgroundColor=transparent&shapeColor=5D4037`} 
-                  className="w-full h-full object-contain dark:invert-[0.8] dark:sepia-[0.2]" 
+                  src={selectedProduct.image || `https://api.dicebear.com/9.x/shapes/svg?seed=${encodeURIComponent(selectedProduct.name)}&backgroundColor=transparent&shapeColor=5D4037`}
+                  className="h-full w-full object-contain"
                   alt={selectedProduct.name} 
                 />
               </div>
               <div className="flex-1 p-12 flex flex-col justify-center">
                 <h2 className="text-5xl font-anton uppercase mb-4 text-montesco-black dark:text-montesco-white tracking-tighter">{selectedProduct.name}</h2>
-                <p className="text-3xl font-anton text-montesco-brown-dark dark:text-montesco-brown-light mb-6">${selectedProduct.price}</p>
+                <p className="mb-2 text-3xl font-anton text-montesco-brown-dark dark:text-montesco-brown-light">{formatPrice(selectedProduct.price)}</p>
+                <p className="mb-6 flex items-center gap-2 text-sm text-green-700 dark:text-green-400"><Truck size={17} /> {selectedProduct.freeShipping ? 'Envío gratis' : 'Consultá opciones de envío'}{selectedProduct.installments ? ` · ${selectedProduct.installments} cuotas` : ''}</p>
                 <p className="font-rem text-gray-500 mb-10 leading-relaxed text-lg">{selectedProduct.description}</p>
                 <div className="flex gap-4">
                   <button onClick={handleConfirmPurchase} className="flex-1 py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl hover:shadow-2xl transition-all">Confirmar Compra</button>

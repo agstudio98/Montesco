@@ -19,6 +19,14 @@ export interface Product {
   category: string;
   image: string;
   description: string;
+  brand?: string;
+  countInStock?: number;
+  rating?: number;
+  reviewCount?: number;
+  discount?: number;
+  freeShipping?: boolean;
+  installments?: number;
+  condition?: 'Nuevo' | 'Usado';
 }
 
 /**
@@ -27,16 +35,16 @@ export interface Product {
  * @returns {Product[]} - Lista de productos traducidos.
  */
 export const getFallbackProducts = (lang: string = 'es'): Product[] => [
-  { _id: 'p1', name: lang === 'es' ? 'Silla Velvet Esmeralda' : 'Emerald Velvet Chair', price: 185, category: 'Muebles', image: 'https://images.unsplash.com/photo-1592078615290-033ee584e267?q=80&w=800', description: 'Confort y estilo minimalista.' },
-  { _id: 'p2', name: lang === 'es' ? 'Lámpara de Pie Órbita' : 'Orbit Floor Lamp', price: 120, category: 'Iluminación', image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?q=80&w=800', description: 'Iluminación cálida para espacios modernos.' },
-  { _id: 'p3', name: lang === 'es' ? 'Mesa de Centro Roble' : 'Oak Coffee Table', price: 340, category: 'Muebles', image: 'https://images.unsplash.com/photo-1530018607912-eff2df114f11?q=80&w=800', description: 'Madera maciza con acabado natural.' },
-  { _id: 'p4', name: lang === 'es' ? 'Espejo de Pared Sol' : 'Sun Wall Mirror', price: 95, category: 'Decoración', image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?q=80&w=800', description: 'Refleja la luz y amplía tu hogar.' },
-  { _id: 'p5', name: lang === 'es' ? 'Sofá Nube Modular' : 'Cloud Modular Sofa', price: 1250, category: 'Muebles', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=800', description: 'Máxima comodidad en módulos configurables.' },
-  { _id: 'p6', name: lang === 'es' ? 'Jarrón de Cerámica Zen' : 'Zen Ceramic Vase', price: 45, category: 'Decoración', image: 'https://images.unsplash.com/photo-1581783898377-1c85bf937427?q=80&w=800', description: 'Pieza artesanal hecha a mano.' },
-  { _id: 'p7', name: lang === 'es' ? 'Estantería Industrial' : 'Industrial Bookshelf', price: 210, category: 'Muebles', image: 'https://images.unsplash.com/photo-1594620302200-9a762244a156?q=80&w=800', description: 'Estructura de hierro y madera recuperada.' },
-  { _id: 'p8', name: lang === 'es' ? 'Alfombra de Lana Nórdica' : 'Nordic Wool Rug', price: 280, category: 'Decoración', image: 'https://images.unsplash.com/photo-1575414003591-ece8d0416c7a?q=80&w=800', description: 'Calidez para tus pies con diseño escandinavo.' },
-  { _id: 'p9', name: lang === 'es' ? 'Cuadro Abstracción Azul' : 'Blue Abstraction Painting', price: 150, category: 'Decoración', image: 'https://images.unsplash.com/photo-1549490349-8643362247b5?q=80&w=800', description: 'Arte contemporáneo para tu salón.' },
-  { _id: 'p10', name: lang === 'es' ? 'Escritorio de Nogal' : 'Walnut Desk', price: 420, category: 'Muebles', image: 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?q=80&w=800', description: 'Espacio de trabajo elegante y funcional.' },
-  { _id: 'p11', name: lang === 'es' ? 'Lámpara de Techo Cristal' : 'Crystal Ceiling Lamp', price: 310, category: 'Iluminación', image: 'https://images.unsplash.com/photo-1543198126-a8ad8e47fb21?q=80&w=800', description: 'Elegancia radiante en cada detalle.' },
-  { _id: 'p12', name: lang === 'es' ? 'Puff de Cuero Vintage' : 'Vintage Leather Ottoman', price: 135, category: 'Decoración', image: 'https://images.unsplash.com/photo-1567016432779-094069958ad5?q=80&w=800', description: 'Cuero genuino envejecido a mano.' }
+  { _id: 'p1', name: lang === 'es' ? 'Silla de comedor Velvet' : 'Velvet Dining Chair', price: 225000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1592078615290-033ee584e267?q=80&w=800', description: 'Silla tapizada con patas de madera para comedor o escritorio.', brand: 'Montesco Home', countInStock: 12, condition: 'Nuevo' },
+  { _id: 'p2', name: lang === 'es' ? 'Biblioteca estilo industrial' : 'Industrial Bookshelf', price: 425000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1594620302200-9a762244a156?q=80&w=800', description: 'Estructura firme de hierro y estantes símil madera.', brand: 'Montesco Home', countInStock: 6, condition: 'Nuevo' },
+  { _id: 'p3', name: lang === 'es' ? 'Mesa ratona de roble' : 'Oak Coffee Table', price: 680000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1530018607912-eff2df114f11?q=80&w=800', description: 'Mesa de centro de madera con acabado natural.', brand: 'Montesco Wood', countInStock: 5, condition: 'Nuevo' },
+  { _id: 'p4', name: lang === 'es' ? 'Juego de comedor con 4 sillas' : 'Dining Set with 4 Chairs', price: 1150000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?q=80&w=800', description: 'Mesa compacta y cuatro sillas para el comedor diario.', brand: 'Montesco Home', countInStock: 4, condition: 'Nuevo' },
+  { _id: 'p5', name: lang === 'es' ? 'Sofá modular Nube 3 cuerpos' : 'Cloud 3-Seater Modular Sofa', price: 1960000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=800', description: 'Sofá amplio con módulos configurables y tapizado resistente.', brand: 'Montesco Comfort', countInStock: 3, condition: 'Nuevo' },
+  { _id: 'p6', name: lang === 'es' ? 'Sillón individual tapizado' : 'Upholstered Accent Chair', price: 425000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1581783898377-1c85bf937427?q=80&w=800', description: 'Sillón auxiliar tapizado para living o dormitorio.', brand: 'Montesco Comfort', countInStock: 8, condition: 'Nuevo' },
+  { _id: 'p7', name: lang === 'es' ? 'Escritorio de madera y hierro' : 'Wood and Iron Desk', price: 590000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?q=80&w=800', description: 'Superficie de trabajo amplia con estructura metálica.', brand: 'Montesco Wood', countInStock: 5, condition: 'Nuevo' },
+  { _id: 'p8', name: lang === 'es' ? 'Mesa de comedor extensible' : 'Extendable Dining Table', price: 990000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?q=80&w=800', description: 'Mesa de madera con extensión para recibir invitados.', brand: 'Montesco Wood', countInStock: 4, condition: 'Nuevo' },
+  { _id: 'p9', name: lang === 'es' ? 'Silla de escritorio ergonómica' : 'Ergonomic Office Chair', price: 310000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1505843490538-5133c6c7d0e1?q=80&w=800', description: 'Respaldo cómodo y altura regulable para trabajar.', brand: 'Montesco Work', countInStock: 9, condition: 'Nuevo' },
+  { _id: 'p10', name: lang === 'es' ? 'Mesa de luz con cajón' : 'Bedside Table with Drawer', price: 185000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1499933374294-4584851497cc?q=80&w=800', description: 'Mesa auxiliar compacta con espacio de guardado.', brand: 'Montesco Wood', countInStock: 10, condition: 'Nuevo' },
+  { _id: 'p11', name: lang === 'es' ? 'Cómoda de seis cajones' : 'Six-Drawer Dresser', price: 720000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?q=80&w=800', description: 'Cómoda espaciosa con terminación símil madera.', brand: 'Montesco Home', countInStock: 3, condition: 'Nuevo' },
+  { _id: 'p12', name: lang === 'es' ? 'Banqueta de madera maciza' : 'Solid Wood Bench', price: 350000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1567016432779-094069958ad5?q=80&w=800', description: 'Banqueta versátil para comedor, recibidor o pie de cama.', brand: 'Montesco Wood', countInStock: 7, condition: 'Nuevo' }
 ];
