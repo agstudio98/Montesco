@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { motion } from 'framer-motion';
 import { Mail, Lock, Globe, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -22,6 +23,8 @@ export const UserForm: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [requiresVerification, setRequiresVerification] = useState(false);
+  const [verificationCode, setVerificationCode] = useState('');
 
   // Estados de los campos del formulario
   const [name, setName] = useState('');
@@ -37,7 +40,7 @@ export const UserForm: React.FC = () => {
     setLoading(true);
     setError(null);
 
-    const endpoint = isLogin ? '/users/login' : '/users';
+    const endpoint = requiresVerification ? '/users/verify-email' : isLogin ? '/users/login' : '/users';
     const body = isLogin ? { email, password } : { name, email, password };
 
     try {
@@ -46,7 +49,7 @@ export const UserForm: React.FC = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(requiresVerification ? { email, code: verificationCode } : body),
       });
 
       const contentType = response.headers.get("content-type");
@@ -68,7 +71,17 @@ export const UserForm: React.FC = () => {
 
       // El backend devuelve los datos en { status, data }
       const userInfo = data.data || data;
-      login(userInfo);
+      if (requiresVerification) {
+        setRequiresVerification(false);
+        setVerificationCode('');
+        setIsLogin(true);
+        setError('Correo confirmado. Ya puedes iniciar sesión.');
+      } else if (userInfo.requiresEmailVerification) {
+        setRequiresVerification(true);
+        setError('Te enviamos un código de seis dígitos. Ingrésalo para confirmar tu correo.');
+      } else {
+        login(userInfo);
+      }
     } catch (err: any) {
       console.error('Auth error:', err);
       setError(err.message === 'Failed to fetch' 
@@ -83,8 +96,29 @@ export const UserForm: React.FC = () => {
    * Cambia entre modo Login y modo Registro.
    */
   const toggleMode = () => {
+    setRequiresVerification(false);
+    setVerificationCode('');
     setIsLogin(!isLogin);
     setError(null);
+  };
+
+  const handleGoogleSuccess = async (credential?: string) => {
+    if (!credential) return setError('Google no devolvió una credencial válida.');
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/users/google`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'No se pudo iniciar sesión con Google.');
+      login(data.data?.token ? data.data : data);
+    } catch (err: any) {
+      setError(err.message || 'No se pudo iniciar sesión con Google.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Renderizado condicional si el usuario ya está logueado
@@ -132,11 +166,12 @@ export const UserForm: React.FC = () => {
         )}
 
         <form onSubmit={handleAction} className="space-y-6">
-          {!isLogin && (
+          {!isLogin && !requiresVerification && (
             <div className="relative">
               <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
               <input 
                 type="text" 
+                minLength={2}
                 placeholder="Nombre completo" 
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -146,38 +181,50 @@ export const UserForm: React.FC = () => {
             </div>
           )}
           
-          <div className="relative">
+          {!requiresVerification && <div className="relative">
             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
             <input 
               type="email" 
+              required
               placeholder="Email" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark text-montesco-black dark:text-montesco-white"
               required
             />
-          </div>
+          </div>}
           
-          <div className="relative">
+          {!requiresVerification && <div className="relative">
             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
             <input 
               type="password" 
+              required
+              minLength={!isLogin && !requiresVerification ? 10 : undefined}
               placeholder="Contraseña" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark text-montesco-black dark:text-montesco-white"
               required
             />
-          </div>
+          </div>}
+          {requiresVerification && <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required value={verificationCode} onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))} className="w-full px-4 py-4 rounded-2xl bg-white/5 border border-white/10 text-center tracking-[.5em]" placeholder="Código de seis dígitos" />}
           
           <button 
             type="submit"
             disabled={loading}
             className="w-full py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl hover:shadow-xl transition-shadow flex items-center justify-center gap-3 disabled:opacity-50"
           >
-            {loading ? <Loader2 className="animate-spin" size={24} /> : (isLogin ? t('NAVBAR.LOGIN') : t('USER.REGISTER_BUTTON'))}
+            {loading ? <Loader2 className="animate-spin" size={24} /> : requiresVerification ? 'Confirmar correo' : (isLogin ? t('NAVBAR.LOGIN') : t('USER.REGISTER_BUTTON'))}
           </button>
         </form>
+
+        {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+          <div className="mt-5 flex justify-center">
+            <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+              <GoogleLogin onSuccess={(response) => handleGoogleSuccess(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
+            </GoogleOAuthProvider>
+          </div>
+        )}
 
         <div className="mt-8 text-center">
           <p className="font-rem text-gray-500">

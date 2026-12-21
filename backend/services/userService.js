@@ -7,6 +7,11 @@ import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import AppError from '../utils/AppError.js';
+import crypto from 'crypto';
+import { sendVerificationCode } from './emailService.js';
+import { OAuth2Client } from 'google-auth-library';
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 class UserService {
   /**
@@ -42,6 +47,7 @@ class UserService {
     const user = await User.findOne({ email });
 
     if (user && (await user.matchPassword(password))) {
+      if (!user.emailVerified) throw new AppError('Confirma tu correo antes de iniciar sesión.', 403);
       const userResponse = user.toObject();
       delete userResponse.password;
       return {
@@ -61,25 +67,67 @@ class UserService {
   async register(userData) {
     this._checkDatabase();
 
-    const { name, email, password } = userData;
+    const { name, password } = userData;
+    const email = typeof userData.email === 'string' ? userData.email.trim().toLowerCase() : '';
+    if (!/^\S+@\S+\.\S+$/.test(email) || !name?.trim() || typeof password !== 'string' || password.length < 10) throw new AppError('Ingresa un correo válido, nombre y contraseña de al menos 10 caracteres.', 400);
     const userExists = await User.findOne({ email });
 
     if (userExists) {
       throw new AppError('Este correo electrónico ya está registrado.', 400);
     }
 
-    const user = await User.create({ name, email, password });
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const user = await User.create({
+      name: name.trim(), email, password, emailVerified: false,
+      emailVerificationCodeHash: crypto.createHash('sha256').update(code).digest('hex'),
+      emailVerificationExpiresAt: new Date(Date.now() + 10 * 60 * 1000), emailVerificationAttempts: 0,
+    });
 
-    if (user) {
-      const userResponse = user.toObject();
-      delete userResponse.password;
-      return {
-        ...userResponse,
-        token: this.generateToken(user._id),
-      };
+    try { await sendVerificationCode(email, code); }
+    catch (error) { await User.deleteOne({ _id: user._id }); throw error; }
+
+    return { message: 'Código enviado. Ingrésalo para confirmar tu cuenta.', requiresEmailVerification: true };
+  }
+
+  async verifyEmail(emailInput, code) {
+    this._checkDatabase();
+    const email = typeof emailInput === 'string' ? emailInput.trim().toLowerCase() : '';
+    if (!/^\S+@\S+\.\S+$/.test(email) || !/^\d{6}$/.test(String(code || ''))) throw new AppError('Correo o código inválido.', 400);
+    const user = await User.findOne({ email }).select('+emailVerificationCodeHash +emailVerificationExpiresAt +emailVerificationAttempts');
+    if (!user || user.emailVerified || !user.emailVerificationCodeHash || user.emailVerificationExpiresAt < new Date() || user.emailVerificationAttempts >= 5) throw new AppError('El código venció o no es válido. Regístrate nuevamente para recibir otro.', 400);
+    if (crypto.createHash('sha256').update(String(code)).digest('hex') !== user.emailVerificationCodeHash) {
+      user.emailVerificationAttempts += 1;
+      await user.save();
+      throw new AppError('Código incorrecto.', 400);
     }
+    user.emailVerified = true;
+    user.emailVerificationCodeHash = undefined;
+    user.emailVerificationExpiresAt = undefined;
+    await user.save();
+    return { message: 'Correo confirmado. Ya puedes iniciar sesión.' };
+  }
 
-    throw new AppError('Datos de usuario inválidos.', 400);
+  async loginWithGoogle(credential) {
+    this._checkDatabase();
+    if (!process.env.GOOGLE_CLIENT_ID || typeof credential !== 'string') throw new AppError('Google no está configurado.', 503);
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
+    const profile = ticket.getPayload();
+    if (!profile?.email || profile.email_verified !== true) throw new AppError('Google no confirmó la dirección de correo.', 401);
+    const email = profile.email.trim().toLowerCase();
+    let user = await User.findOne({ email });
+    if (!user) {
+      user = await User.create({
+        name: profile.name || profile.email.split('@')[0], email,
+        password: crypto.randomBytes(32).toString('hex'),
+        profileImage: profile.picture || undefined, emailVerified: true,
+      });
+    } else if (!user.emailVerified) {
+      user.emailVerified = true;
+      await user.save();
+    }
+    const userResponse = user.toObject();
+    delete userResponse.password;
+    return { ...userResponse, token: this.generateToken(user._id) };
   }
 
   /**
@@ -96,7 +144,7 @@ class UserService {
     }
 
     // Campos permitidos para actualización
-    const allowedUpdates = ['name', 'email', 'address', 'profileImage', 'password', 'paymentMethods', 'twoFactorEnabled'];
+    const allowedUpdates = ['name', 'address', 'profileImage', 'password', 'paymentMethods', 'twoFactorEnabled'];
     
     allowedUpdates.forEach((field) => {
       if (updateData[field] !== undefined) {

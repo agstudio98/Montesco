@@ -32,6 +32,10 @@ const userSchema = new mongoose.Schema({
         type: String, 
         required: [true, 'La contraseña es obligatoria'] 
     },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationCodeHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
+    emailVerificationAttempts: { type: Number, default: 0, select: false },
     isAdmin: { 
         type: Boolean, 
         required: true, 
