@@ -6,6 +6,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
+
+const GOOGLE_CLIENT_ID = '179075373398-m4luve9oitf58ldl8ldu1ff84mk993b2.apps.googleusercontent.com';
 import { motion } from 'framer-motion';
 import { Mail, Lock, Globe, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -218,13 +220,11 @@ export const UserForm: React.FC = () => {
           </button>
         </form>
 
-        {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
-          <div className="mt-5 flex justify-center">
-            <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-              <GoogleLogin onSuccess={(response) => handleGoogleSuccess(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
-            </GoogleOAuthProvider>
-          </div>
-        )}
+        <div className="mt-5 flex justify-center">
+          <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+            <GoogleLogin onSuccess={(response) => handleGoogleSuccess(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
+          </GoogleOAuthProvider>
+        </div>
 
         <div className="mt-8 text-center">
           <p className="font-rem text-gray-500">

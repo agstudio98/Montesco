@@ -11,7 +11,8 @@ import crypto from 'crypto';
 import { sendVerificationCode } from './emailService.js';
 import { OAuth2Client } from 'google-auth-library';
 
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const GOOGLE_CLIENT_ID = '179075373398-m4luve9oitf58ldl8ldu1ff84mk993b2.apps.googleusercontent.com';
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 class UserService {
   /**
@@ -109,8 +110,8 @@ class UserService {
 
   async loginWithGoogle(credential) {
     this._checkDatabase();
-    if (!process.env.GOOGLE_CLIENT_ID || typeof credential !== 'string') throw new AppError('Google no está configurado.', 503);
-    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
+    if (typeof credential !== 'string') throw new AppError('Google no devolvió una credencial válida.', 400);
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
     const profile = ticket.getPayload();
     if (!profile?.email || profile.email_verified !== true) throw new AppError('Google no confirmó la dirección de correo.', 401);
     const email = profile.email.trim().toLowerCase();
