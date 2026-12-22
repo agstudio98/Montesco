@@ -27,8 +27,8 @@ export interface Product {
   freeShipping?: boolean;
   installments?: number;
   condition?: 'Nuevo' | 'Usado';
-  marketUrl?: string;
-  source?: string;
+  tags?: string[];
+  isUserSubmitted?: boolean;
 }
 
 /**

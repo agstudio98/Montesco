@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import type { Product } from '../../data/products';
 import { getFallbackProducts } from '../../data/products';
-import MarketplaceSection, { useMarketplaceProducts, type MarketplaceProduct } from './MarketplaceSection';
+import ProductUploadModal, { type UserProduct } from './ProductUploadModal';
 
 /**
  * Componente funcional CatalogMain.
@@ -23,8 +23,7 @@ export const CatalogMain: React.FC = () => {
   
   // Estados de datos y UI
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const marketProducts = useMarketplaceProducts();
-  const [communityProducts, setCommunityProducts] = useState<MarketplaceProduct[]>(() => { try { return JSON.parse(localStorage.getItem('montesco-community-listings') || '[]'); } catch { return []; } });
+  const [communityProducts, setCommunityProducts] = useState<UserProduct[]>(() => { try { return JSON.parse(localStorage.getItem('montesco-user-products') || '[]'); } catch { return []; } });
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -39,8 +38,8 @@ export const CatalogMain: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCheckout, setShowCheckout] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState(false);
-  const catalogProducts: Product[] = [...allProducts, ...[...marketProducts, ...communityProducts].map(p => ({ _id: p._id, name: p.name, price: p.price, category: 'Muebles', image: p.image, description: p.name, condition: 'Nuevo' as const, marketUrl: p.url, source: p.source }))];
-  const publishCommunityProduct = (item: MarketplaceProduct) => { const next = [item, ...communityProducts]; setCommunityProducts(next); localStorage.setItem('montesco-community-listings', JSON.stringify(next)); };
+  const catalogProducts: Product[] = [...allProducts, ...communityProducts];
+  const publishCommunityProduct = (item: UserProduct) => { try { const next = [item, ...communityProducts]; localStorage.setItem('montesco-user-products', JSON.stringify(next)); setCommunityProducts(next); return true; } catch { return false; } };
 
   /**
    * Efecto para cargar productos desde la API o Fallback.
@@ -82,7 +81,9 @@ export const CatalogMain: React.FC = () => {
     if (searchTerm) {
       result = result.filter(p => 
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-        p.category.toLowerCase().includes(searchTerm.toLowerCase())
+        p.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (p.tags || []).some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
       );
     }
 
@@ -92,7 +93,7 @@ export const CatalogMain: React.FC = () => {
 
     setFilteredProducts(result);
     setCurrentPage(1); // Reiniciar paginación al filtrar
-  }, [searchTerm, categoryFilter, allProducts, marketProducts, communityProducts]);
+  }, [searchTerm, categoryFilter, allProducts, communityProducts]);
 
   // Lógica de Paginación Computada
   const indexOfLastProduct = currentPage * productsPerPage;
@@ -165,7 +166,7 @@ export const CatalogMain: React.FC = () => {
             className="flex-1 cursor-pointer rounded-xl border border-gray-200 bg-white px-4 py-3 text-montesco-black outline-none dark:border-white/10 dark:bg-montesco-black dark:text-montesco-white md:min-w-44"
           >
             <option value="All" className="bg-white dark:bg-montesco-black">Todas las categorías</option>
-            {[...new Set(allProducts.map((product) => product.category))].map((category) => <option key={category} value={category} className="bg-white dark:bg-montesco-black">{category}</option>)}
+            {[...new Set(catalogProducts.map((product) => product.category))].map((category) => <option key={category} value={category} className="bg-white dark:bg-montesco-black">{category}</option>)}
           </select>
           <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} aria-label="Ordenar publicaciones" className="flex-1 cursor-pointer rounded-xl border border-gray-200 bg-white px-4 py-3 text-montesco-black outline-none dark:border-white/10 dark:bg-montesco-black dark:text-montesco-white md:min-w-48">
             <option value="relevance">Orden: relevancia</option>
@@ -180,7 +181,7 @@ export const CatalogMain: React.FC = () => {
         {currentProducts.length > 0 ? currentProducts.map((product) => (
           <motion.div 
             key={product._id}
-            onClick={() => product.marketUrl ? window.open(product.marketUrl, '_blank', 'noopener,noreferrer') : handleProductClick(product)}
+            onClick={() => handleProductClick(product)}
             whileHover={{ y: -8 }}
             className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-lg dark:border-white/10 dark:bg-montesco-glass-dark"
           >
@@ -191,10 +192,10 @@ export const CatalogMain: React.FC = () => {
                 className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
               />
               <span className="absolute left-3 top-3 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-800">{product.condition || 'Nuevo'}</span>
-              {product.source && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase text-montesco-black">{product.source}</span>}
+              {product.isUserSubmitted && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase text-montesco-black">Comunidad</span>}
               <button aria-label={`Agregar ${product.name} a favoritos`} onClick={(e) => e.stopPropagation()} className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-gray-500 shadow-sm hover:text-red-500"><Heart size={17} /></button>
               <button 
-                onClick={(e) => { e.stopPropagation(); if (product.marketUrl) window.open(product.marketUrl, '_blank', 'noopener,noreferrer'); else if(!user) setShowAuthModal(true); else addToCart(product); }}
+                onClick={(e) => { e.stopPropagation(); if(!user) setShowAuthModal(true); else addToCart(product); }}
                 aria-label={`Agregar ${product.name} al carrito`}
                 className="absolute bottom-3 right-3 rounded-full bg-montesco-brown-dark p-3 text-white shadow-md transition-transform hover:scale-105"
               >
@@ -204,6 +205,7 @@ export const CatalogMain: React.FC = () => {
             <div className="border-t border-gray-100 p-4 dark:border-white/10">
               <p className="mb-1 text-xs text-gray-500">{product.brand || product.category}</p>
               <h3 className="line-clamp-2 min-h-10 text-sm leading-5 text-gray-800 dark:text-gray-100">{product.name}</h3>
+              {product.tags?.length ? <div className="mt-2 flex flex-wrap gap-1">{product.tags.map(tag => <span key={tag} className="rounded-full bg-montesco-brown-dark/10 px-2 py-1 text-[10px]">#{tag}</span>)}</div> : null}
               <p className="mt-2 text-2xl font-medium tracking-tight text-montesco-black dark:text-montesco-white">{formatPrice(product.price)}</p>
               {product.installments && product.installments > 1 && <p className="mt-1 text-sm text-green-700 dark:text-green-400">{product.installments} cuotas de {formatPrice(product.price / product.installments)}</p>}
               <p className="mt-2 flex items-center gap-1 text-sm font-medium text-green-700 dark:text-green-400"><Truck size={15} /> {product.freeShipping ? 'Envío gratis' : 'Consultar envío'}</p>
@@ -234,7 +236,7 @@ export const CatalogMain: React.FC = () => {
         </div>
       )}
 
-      <MarketplaceSection onPublish={publishCommunityProduct} />
+      <ProductUploadModal onPublish={publishCommunityProduct} />
 
       {/* Modal de Detalle de Producto */}
       <AnimatePresence>
