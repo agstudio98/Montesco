@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import type { Product } from '../../data/products';
 import { getFallbackProducts } from '../../data/products';
+import MarketplaceSection from './MarketplaceSection';
 
 /**
  * Componente funcional CatalogMain.
@@ -227,6 +228,8 @@ export const CatalogMain: React.FC = () => {
           ))}
         </div>
       )}
+
+      <MarketplaceSection />
 
       {/* Modal de Detalle de Producto */}
       <AnimatePresence>
