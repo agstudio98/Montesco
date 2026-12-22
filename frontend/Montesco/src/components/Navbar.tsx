@@ -39,7 +39,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <nav className="fixed w-full z-50 transition-all duration-300 glass dark:glass-dark px-6 py-4">
+      <nav className={`fixed w-full z-50 px-6 py-4 transition-all duration-300 ${isMenuOpen ? 'bg-white shadow-lg dark:bg-montesco-black' : 'glass dark:glass-dark'}`}>
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           {/* Logo */}
           <Link to="/" className="text-3xl font-arsenal font-bold tracking-tighter hover:opacity-80 transition-opacity">
@@ -129,7 +129,7 @@ export const Navbar: React.FC = () => {
 
         {/* Menú Móvil Desplegable */}
         {isMenuOpen && (
-          <div className="md:hidden absolute top-full left-0 w-full glass dark:glass-dark border-t border-gray-200 dark:border-gray-800">
+          <div className="absolute left-0 top-full w-full border-t border-gray-200 bg-white shadow-lg md:hidden dark:border-gray-800 dark:bg-montesco-black">
             <div className="flex flex-col p-6 space-y-4">
               <Link to="/catalog" onClick={toggleMenu} className="text-xl font-anton uppercase">{t('NAVBAR.CATALOG')}</Link>
               <Link to="/support" onClick={toggleMenu} className="text-xl font-anton uppercase">{t('NAVBAR.SUPPORT')}</Link>

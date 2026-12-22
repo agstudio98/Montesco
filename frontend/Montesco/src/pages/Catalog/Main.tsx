@@ -136,6 +136,15 @@ export const CatalogMain: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedProduct(null); };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', handleKeyDown); };
+  }, [selectedProduct]);
+
   if (loading) return <div className="py-24 text-center font-anton uppercase animate-pulse text-montesco-black dark:text-montesco-white">Cargando catálogo...</div>;
 
   return (
@@ -241,25 +250,26 @@ export const CatalogMain: React.FC = () => {
       {/* Modal de Detalle de Producto */}
       <AnimatePresence>
         {selectedProduct && (
-          <div className="fixed inset-0 z-[160] flex items-center justify-center p-6">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedProduct(null)} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative w-full max-w-4xl bg-white dark:bg-montesco-black rounded-[50px] overflow-hidden shadow-2xl flex flex-col md:flex-row h-[600px]">
-              <button onClick={() => setSelectedProduct(null)} className="absolute top-8 right-8 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 z-10 text-montesco-black dark:text-montesco-white"><X size={24} /></button>
-              <div className="w-full md:w-1/2 h-full bg-gray-50 dark:bg-white/5 flex items-center justify-center p-20">
+          <div className="fixed inset-0 z-[160] flex items-start justify-center overflow-y-auto overscroll-contain p-3 sm:items-center sm:p-6">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedProduct(null)} className="fixed inset-0 bg-black/60 backdrop-blur-md" />
+            <motion.div role="dialog" aria-modal="true" aria-labelledby="montesco-product-title" initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} className="relative my-0 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl sm:my-6 sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl md:flex-row dark:bg-montesco-black">
+              <button autoFocus onClick={() => setSelectedProduct(null)} aria-label="Cerrar detalle del producto" className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 text-montesco-black shadow-sm hover:bg-gray-100 sm:right-5 sm:top-5 dark:bg-montesco-black/90 dark:text-montesco-white dark:hover:bg-white/10"><X size={22} /></button>
+              <div className="flex h-56 w-full shrink-0 items-center justify-center bg-gray-50 p-5 sm:h-72 md:h-auto md:min-h-[420px] md:w-1/2 md:p-10 dark:bg-white/5">
                 <img 
                   src={selectedProduct.image || `https://api.dicebear.com/9.x/shapes/svg?seed=${encodeURIComponent(selectedProduct.name)}&backgroundColor=transparent&shapeColor=5D4037`}
                   className="h-full w-full object-contain"
                   alt={selectedProduct.name} 
                 />
               </div>
-              <div className="flex-1 p-12 flex flex-col justify-center">
-                <h2 className="text-5xl font-anton uppercase mb-4 text-montesco-black dark:text-montesco-white tracking-tighter">{selectedProduct.name}</h2>
-                <p className="mb-2 text-3xl font-anton text-montesco-brown-dark dark:text-montesco-brown-light">{formatPrice(selectedProduct.price)}</p>
-                <p className="mb-6 flex items-center gap-2 text-sm text-green-700 dark:text-green-400"><Truck size={17} /> {selectedProduct.freeShipping ? 'Envío gratis' : 'Consultá opciones de envío'}{selectedProduct.installments ? ` · ${selectedProduct.installments} cuotas` : ''}</p>
-                <p className="font-rem text-gray-500 mb-10 leading-relaxed text-lg">{selectedProduct.description}</p>
-                <div className="flex gap-4">
-                  <button onClick={handleConfirmPurchase} className="flex-1 py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl hover:shadow-2xl transition-all">Confirmar Compra</button>
-                  <button onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }} className="p-5 border-2 border-montesco-brown-dark text-montesco-brown-dark rounded-2xl hover:bg-montesco-brown-dark hover:text-white transition-all"><Plus size={24} /></button>
+              <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-8 md:p-10">
+                <h2 id="montesco-product-title" className="mb-4 pr-10 text-3xl font-anton uppercase tracking-tighter text-montesco-black sm:text-4xl dark:text-montesco-white">{selectedProduct.name}</h2>
+                <p className="mb-2 text-2xl font-anton text-montesco-brown-dark sm:text-3xl dark:text-montesco-brown-light">{formatPrice(selectedProduct.price)}</p>
+                <p className="mb-5 flex items-center gap-2 text-sm text-green-700 dark:text-green-400"><Truck size={17} /> {selectedProduct.freeShipping ? 'Envío gratis' : 'Consultá opciones de envío'}{selectedProduct.installments ? ` · ${selectedProduct.installments} cuotas` : ''}</p>
+                <p className="mb-7 break-words font-rem text-base leading-relaxed text-gray-500 sm:text-lg">{selectedProduct.description}</p>
+                {selectedProduct.tags?.length ? <div className="mb-6 flex flex-wrap gap-2">{selectedProduct.tags.map(tag => <span key={tag} className="rounded-full bg-montesco-brown-dark/10 px-3 py-1 text-xs">#{tag}</span>)}</div> : null}
+                <div className="mt-auto flex flex-col gap-3 pt-2 sm:flex-row">
+                  <button onClick={handleConfirmPurchase} className="min-h-14 flex-1 rounded-2xl bg-montesco-brown-dark py-4 text-lg font-anton text-white transition-all hover:shadow-2xl sm:text-xl">Confirmar Compra</button>
+                  <button aria-label="Agregar al carrito" onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }} className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-montesco-brown-dark px-5 py-3 text-montesco-brown-dark transition-all hover:bg-montesco-brown-dark hover:text-white"><Plus size={24} /></button>
                 </div>
               </div>
             </motion.div>
