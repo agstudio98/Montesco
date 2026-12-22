@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import type { Product } from '../../data/products';
 import { getFallbackProducts } from '../../data/products';
-import MarketplaceSection from './MarketplaceSection';
+import MarketplaceSection, { useMarketplaceProducts, type MarketplaceProduct } from './MarketplaceSection';
 
 /**
  * Componente funcional CatalogMain.
@@ -23,6 +23,8 @@ export const CatalogMain: React.FC = () => {
   
   // Estados de datos y UI
   const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const marketProducts = useMarketplaceProducts();
+  const [communityProducts, setCommunityProducts] = useState<MarketplaceProduct[]>(() => { try { return JSON.parse(localStorage.getItem('montesco-community-listings') || '[]'); } catch { return []; } });
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -37,6 +39,8 @@ export const CatalogMain: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCheckout, setShowCheckout] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState(false);
+  const catalogProducts: Product[] = [...allProducts, ...[...marketProducts, ...communityProducts].map(p => ({ _id: p._id, name: p.name, price: p.price, category: 'Muebles', image: p.image, description: p.name, condition: 'Nuevo' as const, marketUrl: p.url, source: p.source }))];
+  const publishCommunityProduct = (item: MarketplaceProduct) => { const next = [item, ...communityProducts]; setCommunityProducts(next); localStorage.setItem('montesco-community-listings', JSON.stringify(next)); };
 
   /**
    * Efecto para cargar productos desde la API o Fallback.
@@ -73,7 +77,7 @@ export const CatalogMain: React.FC = () => {
    * Efecto de Filtrado: Se ejecuta cuando cambian los criterios de búsqueda o categoría.
    */
   useEffect(() => {
-    let result = allProducts;
+    let result = catalogProducts;
     
     if (searchTerm) {
       result = result.filter(p => 
@@ -88,7 +92,7 @@ export const CatalogMain: React.FC = () => {
 
     setFilteredProducts(result);
     setCurrentPage(1); // Reiniciar paginación al filtrar
-  }, [searchTerm, categoryFilter, allProducts]);
+  }, [searchTerm, categoryFilter, allProducts, marketProducts, communityProducts]);
 
   // Lógica de Paginación Computada
   const indexOfLastProduct = currentPage * productsPerPage;
@@ -176,7 +180,7 @@ export const CatalogMain: React.FC = () => {
         {currentProducts.length > 0 ? currentProducts.map((product) => (
           <motion.div 
             key={product._id}
-            onClick={() => handleProductClick(product)}
+            onClick={() => product.marketUrl ? window.open(product.marketUrl, '_blank', 'noopener,noreferrer') : handleProductClick(product)}
             whileHover={{ y: -8 }}
             className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-lg dark:border-white/10 dark:bg-montesco-glass-dark"
           >
@@ -187,9 +191,10 @@ export const CatalogMain: React.FC = () => {
                 className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
               />
               <span className="absolute left-3 top-3 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-800">{product.condition || 'Nuevo'}</span>
+              {product.source && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase text-montesco-black">{product.source}</span>}
               <button aria-label={`Agregar ${product.name} a favoritos`} onClick={(e) => e.stopPropagation()} className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-gray-500 shadow-sm hover:text-red-500"><Heart size={17} /></button>
               <button 
-                onClick={(e) => { e.stopPropagation(); if(!user) setShowAuthModal(true); else addToCart(product); }}
+                onClick={(e) => { e.stopPropagation(); if (product.marketUrl) window.open(product.marketUrl, '_blank', 'noopener,noreferrer'); else if(!user) setShowAuthModal(true); else addToCart(product); }}
                 aria-label={`Agregar ${product.name} al carrito`}
                 className="absolute bottom-3 right-3 rounded-full bg-montesco-brown-dark p-3 text-white shadow-md transition-transform hover:scale-105"
               >
@@ -229,7 +234,7 @@ export const CatalogMain: React.FC = () => {
         </div>
       )}
 
-      <MarketplaceSection />
+      <MarketplaceSection onPublish={publishCommunityProduct} />
 
       {/* Modal de Detalle de Producto */}
       <AnimatePresence>
