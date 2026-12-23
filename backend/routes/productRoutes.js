@@ -3,7 +3,8 @@
  */
 
 import express from 'express';
-import { getProducts, getProductById } from '../controllers/productController.js';
+import { getProducts, getProductById, submitProduct, listSubmissions, reviewSubmission } from '../controllers/productController.js';
+import { protect, admin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -13,6 +14,9 @@ const router = express.Router();
  * @access  Público
  */
 router.route('/').get(getProducts);
+router.post('/submissions', protect, submitProduct);
+router.get('/moderation', protect, admin, listSubmissions);
+router.patch('/moderation/:id', protect, admin, reviewSubmission);
 
 /**
  * @route   GET /api/products/:id

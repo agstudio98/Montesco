@@ -11,6 +11,7 @@ import { Home } from './pages/Home';
 import { Catalog } from './pages/Catalog';
 import { Support } from './pages/Support';
 import { User } from './pages/User';
+import Moderation from './pages/Moderation';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -89,6 +90,7 @@ const AppComponent = () => {
                   <Route path="/catalog" element={<Catalog />} />
                   <Route path="/support" element={<Support />} />
                   <Route path="/user" element={<User />} />
+                  <Route path="/admin/revision" element={<Moderation />} />
                 </Routes>
               </Suspense>
             </div>

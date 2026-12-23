@@ -17,6 +17,7 @@ import connectDB from './config/db.js';
 import productRoutes from './routes/productRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import supportRoutes from './routes/supportRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
 
 // Importación de middlewares personalizados
 import { errorHandler, notFound } from './middleware/errorMiddleware.js';
@@ -97,6 +98,7 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use('/api/products', productRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/support', supportRoutes);
+app.use('/api/payments', paymentRoutes);
 
 // Ruta de salud de la API
 app.get('/', (req, res) => {

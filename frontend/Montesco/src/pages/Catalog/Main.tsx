@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import type { Product } from '../../data/products';
 import { getFallbackProducts } from '../../data/products';
-import ProductUploadModal, { type UserProduct } from './ProductUploadModal';
+import ProductUploadModal from './ProductUploadModal';
 
 /**
  * Componente funcional CatalogMain.
@@ -18,12 +18,11 @@ import ProductUploadModal, { type UserProduct } from './ProductUploadModal';
  * @returns {JSX.Element}
  */
 export const CatalogMain: React.FC = () => {
-  const { user, addToCart, setShowAuthModal } = useAuth();
+  const { user, addToCart, setShowAuthModal, cart } = useAuth();
   const { t, i18n } = useTranslation();
   
   // Estados de datos y UI
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [communityProducts, setCommunityProducts] = useState<UserProduct[]>(() => { try { return JSON.parse(localStorage.getItem('montesco-user-products') || '[]'); } catch { return []; } });
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -38,8 +37,7 @@ export const CatalogMain: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCheckout, setShowCheckout] = useState(false);
   const [purchaseSuccess, setPurchaseSuccess] = useState(false);
-  const catalogProducts: Product[] = [...allProducts, ...communityProducts];
-  const publishCommunityProduct = (item: UserProduct) => { try { const next = [item, ...communityProducts]; localStorage.setItem('montesco-user-products', JSON.stringify(next)); setCommunityProducts(next); return true; } catch { return false; } };
+  const catalogProducts: Product[] = allProducts;
 
   /**
    * Efecto para cargar productos desde la API o Fallback.
@@ -93,7 +91,7 @@ export const CatalogMain: React.FC = () => {
 
     setFilteredProducts(result);
     setCurrentPage(1); // Reiniciar paginación al filtrar
-  }, [searchTerm, categoryFilter, allProducts, communityProducts]);
+  }, [searchTerm, categoryFilter, allProducts]);
 
   // Lógica de Paginación Computada
   const indexOfLastProduct = currentPage * productsPerPage;
@@ -124,15 +122,17 @@ export const CatalogMain: React.FC = () => {
   /**
    * Valida los requisitos de compra (dirección y pago) antes de confirmar.
    */
-  const handleConfirmPurchase = () => {
-    const hasPayment = user?.paymentMethods && user.paymentMethods.length > 0;
-    const hasAddress = user?.address && user.address.trim().length > 10;
-
-    if (!hasPayment || !hasAddress) {
+  const handleConfirmPurchase = async () => {
+    if (!user) { setShowAuthModal(true); return; }
+    const items = cart.length ? cart.map(item => ({ productId: item._id, quantity: item.quantity })) : selectedProduct ? [{ productId: selectedProduct._id, quantity: 1 }] : [];
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/payments/preference`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ items }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'No se pudo iniciar el pago.');
+      window.location.assign(data.data.checkoutUrl);
+    } catch (error) {
       setShowCheckout(true);
-    } else {
-      setPurchaseSuccess(true);
-      setSelectedProduct(null);
+      console.error(error);
     }
   };
 
@@ -245,7 +245,7 @@ export const CatalogMain: React.FC = () => {
         </div>
       )}
 
-      <ProductUploadModal onPublish={publishCommunityProduct} />
+      <ProductUploadModal />
 
       {/* Modal de Detalle de Producto */}
       <AnimatePresence>
@@ -283,19 +283,8 @@ export const CatalogMain: React.FC = () => {
           <div className="fixed inset-0 z-[170] flex items-center justify-center p-6">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowCheckout(false)} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-montesco-black p-12 rounded-[50px] max-w-lg w-full shadow-2xl border border-white/10 text-center">
-              <h3 className="text-4xl font-anton mb-8 text-montesco-black dark:text-montesco-white uppercase">Checkout Incompleto</h3>
-              <div className="space-y-4 mb-10 text-left">
-                {(!user?.paymentMethods || user.paymentMethods.length === 0) && (
-                  <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-500 font-rem">
-                    <X size={20} /> Falta método de pago
-                  </div>
-                )}
-                {(!user?.address || user.address.trim().length <= 10) && (
-                  <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-red-500 font-rem">
-                    <X size={20} /> Falta dirección de envío
-                  </div>
-                )}
-              </div>
+              <h3 className="text-4xl font-anton mb-5 text-montesco-black dark:text-montesco-white uppercase">No se pudo iniciar el pago</h3>
+              <p className="mb-8 text-gray-500">Intentá nuevamente en unos minutos o contactá a soporte si el problema continúa.</p>
               <button onClick={() => setShowCheckout(false)} className="w-full py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl uppercase tracking-widest">Cerrar</button>
             </motion.div>
           </div>
