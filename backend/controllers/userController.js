@@ -43,11 +43,6 @@ const registerUser = asyncHandler(async (req, res) => {
   });
 });
 
-const verifyEmail = asyncHandler(async (req, res) => {
-  const result = await userService.verifyEmail(req.body.email, req.body.code);
-  res.status(200).json({ status: 'success', data: result });
-});
-
 const googleLogin = asyncHandler(async (req, res) => {
   const user = await userService.loginWithGoogle(req.body.credential);
   res.status(200).json({ status: 'success', data: user });
@@ -68,4 +63,4 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   });
 });
 
-export { authUser, authAdmin, registerUser, verifyEmail, googleLogin, updateUserProfile };
+export { authUser, authAdmin, registerUser, googleLogin, updateUserProfile };

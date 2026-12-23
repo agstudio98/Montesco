@@ -25,8 +25,6 @@ export const UserForm: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [requiresVerification, setRequiresVerification] = useState(false);
-  const [verificationCode, setVerificationCode] = useState('');
 
   // Estados de los campos del formulario
   const [name, setName] = useState('');
@@ -42,7 +40,7 @@ export const UserForm: React.FC = () => {
     setLoading(true);
     setError(null);
 
-    const endpoint = requiresVerification ? '/users/verify-email' : isLogin ? '/users/login' : '/users';
+    const endpoint = isLogin ? '/users/login' : '/users';
     const body = isLogin ? { email, password } : { name, email, password };
 
     try {
@@ -51,7 +49,7 @@ export const UserForm: React.FC = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(requiresVerification ? { email, code: verificationCode } : body),
+        body: JSON.stringify(body),
       });
 
       const contentType = response.headers.get("content-type");
@@ -73,16 +71,12 @@ export const UserForm: React.FC = () => {
 
       // El backend devuelve los datos en { status, data }
       const userInfo = data.data || data;
-      if (requiresVerification) {
-        setRequiresVerification(false);
-        setVerificationCode('');
-        setIsLogin(true);
-        setError('Correo confirmado. Ya puedes iniciar sesión.');
-      } else if (userInfo.requiresEmailVerification) {
-        setRequiresVerification(true);
-        setError('Te enviamos un código de seis dígitos. Ingrésalo para confirmar tu correo.');
-      } else {
+      if (isLogin) {
         login(userInfo);
+      } else {
+        setIsLogin(true);
+        setPassword('');
+        setError('Cuenta creada. Ya puedes iniciar sesión.');
       }
     } catch (err: any) {
       console.error('Auth error:', err);
@@ -98,8 +92,6 @@ export const UserForm: React.FC = () => {
    * Cambia entre modo Login y modo Registro.
    */
   const toggleMode = () => {
-    setRequiresVerification(false);
-    setVerificationCode('');
     setIsLogin(!isLogin);
     setError(null);
   };
@@ -168,7 +160,7 @@ export const UserForm: React.FC = () => {
         )}
 
         <form onSubmit={handleAction} className="space-y-4 sm:space-y-5">
-          {!isLogin && !requiresVerification && (
+          {!isLogin && (
             <div className="relative">
               <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
               <input 
@@ -184,7 +176,7 @@ export const UserForm: React.FC = () => {
             </div>
           )}
           
-          {!requiresVerification && <div className="relative">
+          <div className="relative">
             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
             <input 
               type="email" 
@@ -197,30 +189,29 @@ export const UserForm: React.FC = () => {
               className="min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-3 text-base text-montesco-black focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark dark:text-montesco-white sm:rounded-2xl sm:py-4 sm:pl-12 sm:pr-4"
               required
             />
-          </div>}
+          </div>
           
-          {!requiresVerification && <div className="relative">
+          <div className="relative">
             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
             <input 
               type="password" 
               required
               autoComplete={isLogin ? 'current-password' : 'new-password'}
-              minLength={!isLogin && !requiresVerification ? 10 : undefined}
+              minLength={!isLogin ? 10 : undefined}
               placeholder="Contraseña" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-3 text-base text-montesco-black focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark dark:text-montesco-white sm:rounded-2xl sm:py-4 sm:pl-12 sm:pr-4"
               required
             />
-          </div>}
-          {requiresVerification && <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required value={verificationCode} onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))} className="min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-center text-lg tracking-[.35em] sm:rounded-2xl sm:px-4 sm:py-4 sm:tracking-[.5em]" placeholder="Código de seis dígitos" />}
+          </div>
           
           <button 
             type="submit"
             disabled={loading}
             className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-montesco-brown-dark px-4 py-3 text-lg font-anton text-white transition-shadow hover:shadow-xl disabled:opacity-50 sm:rounded-2xl sm:py-4 sm:text-xl"
           >
-            {loading ? <Loader2 className="animate-spin" size={24} /> : requiresVerification ? 'Confirmar correo' : (isLogin ? t('NAVBAR.LOGIN') : t('USER.REGISTER_BUTTON'))}
+            {loading ? <Loader2 className="animate-spin" size={24} /> : (isLogin ? t('NAVBAR.LOGIN') : t('USER.REGISTER_BUTTON'))}
           </button>
         </form>
 

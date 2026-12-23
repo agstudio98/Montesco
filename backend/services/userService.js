@@ -8,7 +8,6 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import AppError from '../utils/AppError.js';
 import crypto from 'crypto';
-import { sendVerificationCode } from './emailService.js';
 import { OAuth2Client } from 'google-auth-library';
 
 const moderationAdmin = {
@@ -54,7 +53,6 @@ class UserService {
     const user = await User.findOne({ email });
 
     if (user && (await user.matchPassword(password))) {
-      if (!user.emailVerified) throw new AppError('Confirma tu correo antes de iniciar sesión.', 403);
       const userResponse = user.toObject();
       delete userResponse.password;
       return {
@@ -108,35 +106,10 @@ class UserService {
       throw new AppError('Este correo electrónico ya está registrado.', 400);
     }
 
-    const code = crypto.randomInt(100000, 1000000).toString();
     const user = await User.create({
-      name: name.trim(), email, password, emailVerified: false,
-      emailVerificationCodeHash: crypto.createHash('sha256').update(code).digest('hex'),
-      emailVerificationExpiresAt: new Date(Date.now() + 10 * 60 * 1000), emailVerificationAttempts: 0,
+      name: name.trim(), email, password, emailVerified: true,
     });
-
-    try { await sendVerificationCode(email, code); }
-    catch (error) { await User.deleteOne({ _id: user._id }); throw error; }
-
-    return { message: 'Código enviado. Ingrésalo para confirmar tu cuenta.', requiresEmailVerification: true };
-  }
-
-  async verifyEmail(emailInput, code) {
-    this._checkDatabase();
-    const email = typeof emailInput === 'string' ? emailInput.trim().toLowerCase() : '';
-    if (!/^\S+@\S+\.\S+$/.test(email) || !/^\d{6}$/.test(String(code || ''))) throw new AppError('Correo o código inválido.', 400);
-    const user = await User.findOne({ email }).select('+emailVerificationCodeHash +emailVerificationExpiresAt +emailVerificationAttempts');
-    if (!user || user.emailVerified || !user.emailVerificationCodeHash || user.emailVerificationExpiresAt < new Date() || user.emailVerificationAttempts >= 5) throw new AppError('El código venció o no es válido. Regístrate nuevamente para recibir otro.', 400);
-    if (crypto.createHash('sha256').update(String(code)).digest('hex') !== user.emailVerificationCodeHash) {
-      user.emailVerificationAttempts += 1;
-      await user.save();
-      throw new AppError('Código incorrecto.', 400);
-    }
-    user.emailVerified = true;
-    user.emailVerificationCodeHash = undefined;
-    user.emailVerificationExpiresAt = undefined;
-    await user.save();
-    return { message: 'Correo confirmado. Ya puedes iniciar sesión.' };
+    return { message: 'Cuenta creada. Ya puedes iniciar sesión.', requiresEmailVerification: false };
   }
 
   async loginWithGoogle(credential) {
