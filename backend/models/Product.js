@@ -41,6 +41,8 @@ const productSchema = new mongoose.Schema({
     required: [true, 'El stock es obligatorio'], 
     default: 0 
   },
+  tags: { type: [String], default: [] },
+  condition: { type: String, default: 'Nuevo' },
 }, { 
   timestamps: true,
   versionKey: false 

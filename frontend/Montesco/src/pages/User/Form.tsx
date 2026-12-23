@@ -220,13 +220,11 @@ export const UserForm: React.FC = () => {
           </button>
         </form>
 
-        {import.meta.env.VITE_APK_BUILD !== 'true' && (
-          <div className="mt-5 flex justify-center">
+        <div className="mt-5 flex justify-center">
           <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
             <GoogleLogin onSuccess={(response) => handleGoogleSuccess(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
           </GoogleOAuthProvider>
         </div>
-        )}
 
         <div className="mt-8 text-center">
           <p className="font-rem text-gray-500">

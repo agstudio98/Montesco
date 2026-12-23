@@ -59,7 +59,7 @@ const reviewSubmission = asyncHandler(async (req, res) => {
   if (!submission) throw new AppError('Solicitud no encontrada.', 404);
   if (submission.status !== 'pending') throw new AppError('La solicitud ya fue revisada.', 409);
   if (req.body.decision === 'approve') {
-    const product = await Product.create({ user: submission.user, name: submission.name, image: submission.image, brand: submission.brand, category: submission.category, description: submission.description, price: submission.price, countInStock: submission.countInStock });
+    const product = await Product.create({ user: submission.user, name: submission.name, image: submission.image, brand: submission.brand, category: submission.category, description: submission.description, price: submission.price, countInStock: submission.countInStock, tags: submission.tags, condition: submission.condition });
     submission.status = 'approved'; await submission.save();
     return res.json({ status: 'success', data: product });
   }
