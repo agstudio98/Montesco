@@ -5,6 +5,7 @@ import Order from '../models/Order.js';
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import CarrierMessage from '../models/CarrierMessage.js';
+import User from '../models/User.js';
 
 const trackingStages = {
   1: { status: 'preparing', label: 'Preparando el pedido' },
@@ -20,7 +21,7 @@ const createPreference = asyncHandler(async (req, res) => {
   const items = [];
   for (const row of requested) {
     if (!mongoose.Types.ObjectId.isValid(row.productId)) throw new AppError('Este producto es una muestra del catálogo y todavía no está disponible para comprar. Actualizá el catálogo cuando haya productos publicados.', 400);
-    const product = await Product.findById(row.productId);
+    const product = await Product.findOne({ _id: row.productId, isTestOnly: { $ne: true } });
     const qty = Number(row.quantity);
     if (!product || !Number.isInteger(qty) || qty < 1 || qty > product.countInStock) throw new AppError('Un producto ya no está disponible en esa cantidad.', 400);
     items.push({ product: product._id, name: product.name, price: product.price, image: product.image, qty });
@@ -90,6 +91,24 @@ const listTrackingOrders = asyncHandler(async (_req, res) => {
   res.json({ status: 'success', data: orders });
 });
 
+const createTestTrackingOrder = asyncHandler(async (req, res) => {
+  const provider = req.body.provider;
+  if (!['oca', 'andreani'].includes(provider)) throw new AppError('Seleccioná OCA o Andreani.', 400);
+  const customerEmail = String(req.body.customerEmail || '').trim().toLowerCase();
+  const customer = customerEmail ? await User.findOne({ email: customerEmail }) : req.user;
+  if (!customer) throw new AppError('No encontramos esa cuenta. Revisá el correo del comprador.', 404);
+  let product = await Product.findOne({ isTestOnly: true });
+  if (!product) product = await Product.create({ user: req.user._id, name: 'Producto de prueba de seguimiento', image: 'https://images.unsplash.com/photo-1530018607912-eff2df114f11?q=80&w=800', brand: 'Montesco · pruebas', category: 'Pruebas', description: 'Producto interno para probar las cuatro etapas de entrega. No se cobra y no aparece en el catálogo.', price: 100, countInStock: 1, isTestOnly: true });
+  const order = await Order.create({ user: customer._id, orderItems: [{ product: product._id, name: product.name, image: product.image, price: product.price, qty: 1 }], shippingAddress: { address: 'Dirección de prueba', city: 'Córdoba', postalCode: '5000', country: 'Argentina' }, paymentMethod: 'Mercado Pago · simulación de pago', paymentResult: { id: `tracking-test-${Date.now()}`, status: 'approved', update_time: new Date().toISOString() }, itemsPrice: product.price, taxPrice: 0, shippingPrice: 0, totalPrice: product.price, isPaid: true, paidAt: new Date(), trackingProvider: provider, trackingStage: 1, trackingStatus: 'preparing', deliveryConfirmation: 'pending', trackingHistory: [{ stage: 1, status: 'preparing', message: 'Pedido de prueba marcado como pagado (sin cobro).' }], isTestOrder: true });
+  res.status(201).json({ status: 'success', data: order });
+});
+
+const deleteTestTrackingOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findOneAndDelete({ _id: req.params.id, isTestOrder: true });
+  if (!order) throw new AppError('Pedido de prueba no encontrado.', 404);
+  res.json({ status: 'success', message: 'Pedido de prueba eliminado.' });
+});
+
 const advanceTracking = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order || !order.isPaid) throw new AppError('Pedido pagado no encontrado.', 404);
@@ -134,4 +153,4 @@ const createCarrierMessage = asyncHandler(async (req, res) => {
   res.status(201).json({ status: 'success', data: message });
 });
 
-export { createPreference, paymentWebhook, getMyOrders, confirmDelivery, listTrackingOrders, advanceTracking, retryDelivery, listCarrierMessages, createCarrierMessage };
+export { createPreference, paymentWebhook, getMyOrders, confirmDelivery, listTrackingOrders, createTestTrackingOrder, deleteTestTrackingOrder, advanceTracking, retryDelivery, listCarrierMessages, createCarrierMessage };

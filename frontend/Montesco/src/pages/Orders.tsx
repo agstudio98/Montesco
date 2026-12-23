@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CheckCircle2, Circle, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 
-type Order = { _id: string; totalPrice: number; createdAt: string; orderItems: { name: string; qty: number; image: string }[]; trackingProvider?: 'oca' | 'andreani'; trackingStage: number; trackingStatus: string; deliveryConfirmation: string; deliveryIssue?: string; trackingHistory: { stage: number; status: string; message: string; changedAt: string }[] };
+type Order = { _id: string; totalPrice: number; createdAt: string; orderItems: { name: string; qty: number; image: string }[]; trackingProvider?: 'oca' | 'andreani'; trackingStage: number; trackingStatus: string; deliveryConfirmation: string; deliveryIssue?: string; isTestOrder?: boolean; trackingHistory: { stage: number; status: string; message: string; changedAt: string }[] };
 const phases = ['Preparando el pedido', 'Llegó al centro de distribución', 'Salió del centro de distribución', 'El camión llegó a tu domicilio'];
 
 export default function Orders() {

@@ -37,7 +37,7 @@ class ProductService {
   async getAllProducts(lang) {
     let products = [];
     if (mongoose.connection.readyState === 1) {
-      products = await Product.find({});
+      products = await Product.find({ isTestOnly: { $ne: true } });
     }
 
     if (products.length === 0) {
@@ -55,7 +55,7 @@ class ProductService {
   async getProductById(id, lang) {
     let product = null;
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(id)) {
-      product = await Product.findById(id);
+      product = await Product.findOne({ _id: id, isTestOnly: { $ne: true } });
     }
 
     if (!product) {

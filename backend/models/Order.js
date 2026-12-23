@@ -80,6 +80,7 @@ const orderSchema = new mongoose.Schema({
   deliveryConfirmation: { type: String, enum: ['pending', 'received', 'issue_reported'], default: 'pending' },
   deliveryIssue: { type: String, default: '' },
   trackingHistory: [{ stage: Number, status: String, message: String, changedAt: { type: Date, default: Date.now } }],
+  isTestOrder: { type: Boolean, default: false, index: true },
 }, { 
   timestamps: true,
   versionKey: false 

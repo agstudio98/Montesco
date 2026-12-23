@@ -43,6 +43,7 @@ const productSchema = new mongoose.Schema({
   },
   tags: { type: [String], default: [] },
   condition: { type: String, default: 'Nuevo' },
+  isTestOnly: { type: Boolean, default: false, index: true },
 }, { 
   timestamps: true,
   versionKey: false 
