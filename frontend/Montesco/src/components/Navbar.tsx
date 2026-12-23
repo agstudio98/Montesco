@@ -39,10 +39,10 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <nav className={`fixed w-full z-50 px-6 py-4 transition-all duration-300 ${isMenuOpen ? 'bg-white shadow-lg dark:bg-montesco-black' : 'glass dark:glass-dark'}`}>
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
+      <nav className={`fixed left-0 top-0 z-50 w-full px-4 py-3 transition-all duration-300 sm:px-6 sm:py-4 ${isMenuOpen ? 'bg-white shadow-lg dark:bg-montesco-black' : 'glass dark:glass-dark'}`}>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
           {/* Logo */}
-          <Link to="/" className="text-3xl font-arsenal font-bold tracking-tighter hover:opacity-80 transition-opacity">
+          <Link to="/" onClick={() => setIsMenuOpen(false)} className="shrink-0 text-2xl font-arsenal font-bold tracking-tighter transition-opacity hover:opacity-80 sm:text-3xl">
             MONTESCO
           </Link>
 
@@ -110,7 +110,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Controles Móviles */}
-          <div className="md:hidden flex items-center space-x-4">
+          <div className="flex shrink-0 items-center space-x-2 md:hidden sm:space-x-4">
              {user && (
                <button onClick={() => setIsCartOpen(true)} className="relative p-2">
                  <ShoppingBag size={22} />
@@ -129,12 +129,15 @@ export const Navbar: React.FC = () => {
 
         {/* Menú Móvil Desplegable */}
         {isMenuOpen && (
-          <div className="absolute left-0 top-full w-full border-t border-gray-200 bg-white shadow-lg md:hidden dark:border-gray-800 dark:bg-montesco-black">
-            <div className="flex flex-col p-6 space-y-4">
+          <div className="absolute left-0 top-full max-h-[calc(100dvh-3.5rem)] w-full overflow-y-auto border-t border-gray-200 bg-white shadow-lg md:hidden dark:border-gray-800 dark:bg-montesco-black">
+            <div className="flex flex-col space-y-3 p-4 sm:space-y-4 sm:p-6">
               <Link to="/catalog" onClick={toggleMenu} className="text-xl font-anton uppercase">{t('NAVBAR.CATALOG')}</Link>
               <Link to="/support" onClick={toggleMenu} className="text-xl font-anton uppercase">{t('NAVBAR.SUPPORT')}</Link>
               {user ? (
-                <button onClick={() => { setIsGestorOpen(true); toggleMenu(); }} className="text-xl font-anton uppercase text-left">{t('NAVBAR.MY_PROFILE')}</button>
+                <button onClick={() => { setIsGestorOpen(true); toggleMenu(); }} className="flex min-h-14 items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-gray-100 dark:hover:bg-white/5">
+                  <img src={user.profileImage || `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(user.name)}`} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+                  <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-widest text-gray-500">{t('NAVBAR.MY_PROFILE')}</span><span className="block truncate text-base font-anton uppercase">{user.name}</span></span>
+                </button>
               ) : (
                 <Link to="/user" onClick={toggleMenu} className="text-xl font-anton uppercase">{t('NAVBAR.LOGIN')}</Link>
               )}

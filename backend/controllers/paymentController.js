@@ -3,6 +3,7 @@ import AppError from '../utils/AppError.js';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
 import crypto from 'node:crypto';
+import mongoose from 'mongoose';
 
 const createPreference = asyncHandler(async (req, res) => {
   if (!process.env.MP_ACCESS_TOKEN) throw new AppError('Mercado Pago no está configurado en el servidor.', 503);
@@ -10,6 +11,7 @@ const createPreference = asyncHandler(async (req, res) => {
   if (!Array.isArray(requested) || requested.length === 0) throw new AppError('El carrito está vacío.', 400);
   const items = [];
   for (const row of requested) {
+    if (!mongoose.Types.ObjectId.isValid(row.productId)) throw new AppError('Este producto es una muestra del catálogo y todavía no está disponible para comprar. Actualizá el catálogo cuando haya productos publicados.', 400);
     const product = await Product.findById(row.productId);
     const qty = Number(row.quantity);
     if (!product || !Number.isInteger(qty) || qty < 1 || qty > product.countInStock) throw new AppError('Un producto ya no está disponible en esa cantidad.', 400);

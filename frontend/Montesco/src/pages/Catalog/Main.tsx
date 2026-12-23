@@ -125,7 +125,7 @@ export const CatalogMain: React.FC = () => {
    */
   const handleConfirmPurchase = async () => {
     if (!user) { setShowAuthModal(true); return; }
-    const items = cart.length ? cart.map(item => ({ productId: item._id, quantity: item.quantity })) : selectedProduct ? [{ productId: selectedProduct._id, quantity: 1 }] : [];
+    const items = selectedProduct ? [{ productId: selectedProduct._id, quantity: 1 }] : cart.map(item => ({ productId: item._id, quantity: item.quantity }));
     if (!items.length) return;
     setCheckoutLoading(true); setCheckoutError('');
     try {
@@ -204,12 +204,14 @@ export const CatalogMain: React.FC = () => {
                 className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
               />
               <span className="absolute left-3 top-3 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-semibold text-green-800">{product.condition || 'Nuevo'}</span>
-              {product.isUserSubmitted && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase text-montesco-black">Comunidad</span>}
+              {product.isFallback ? <span className="absolute bottom-3 left-3 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase text-amber-900">Muestra</span> : product.isUserSubmitted && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase text-montesco-black">Comunidad</span>}
               <button aria-label={`Agregar ${product.name} a favoritos`} onClick={(e) => e.stopPropagation()} className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-gray-500 shadow-sm hover:text-red-500"><Heart size={17} /></button>
               <button 
                 onClick={(e) => { e.stopPropagation(); if(!user) setShowAuthModal(true); else addToCart(product); }}
                 aria-label={`Agregar ${product.name} al carrito`}
-                className="absolute bottom-3 right-3 rounded-full bg-montesco-brown-dark p-3 text-white shadow-md transition-transform hover:scale-105"
+                disabled={product.isFallback}
+                title={product.isFallback ? 'Este producto de muestra todavía no está disponible' : 'Agregar al carrito'}
+                className="absolute bottom-3 right-3 rounded-full bg-montesco-brown-dark p-3 text-white shadow-md transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ShoppingBag size={18} />
               </button>
@@ -271,8 +273,8 @@ export const CatalogMain: React.FC = () => {
                 <p className="mb-7 break-words font-rem text-base leading-relaxed text-gray-500 sm:text-lg">{selectedProduct.description}</p>
                 {selectedProduct.tags?.length ? <div className="mb-6 flex flex-wrap gap-2">{selectedProduct.tags.map(tag => <span key={tag} className="rounded-full bg-montesco-brown-dark/10 px-3 py-1 text-xs">#{tag}</span>)}</div> : null}
                 <div className="mt-auto flex flex-col gap-3 pt-2 sm:flex-row">
-                  <button onClick={handleConfirmPurchase} disabled={checkoutLoading} className="min-h-14 flex-1 rounded-2xl bg-montesco-brown-dark py-4 text-lg font-anton text-white transition-all hover:shadow-2xl disabled:cursor-wait disabled:opacity-60 sm:text-xl">{checkoutLoading ? 'Conectando con Mercado Pago…' : 'Pagar con Mercado Pago'}</button>
-                  <button aria-label="Agregar al carrito" onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }} className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-montesco-brown-dark px-5 py-3 text-montesco-brown-dark transition-all hover:bg-montesco-brown-dark hover:text-white"><Plus size={24} /></button>
+                  <button onClick={handleConfirmPurchase} disabled={checkoutLoading || selectedProduct.isFallback} className="min-h-14 flex-1 rounded-2xl bg-montesco-brown-dark py-4 text-lg font-anton text-white transition-all hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-50 sm:text-xl">{selectedProduct.isFallback ? 'Muestra sin compra' : checkoutLoading ? 'Conectando con Mercado Pago…' : 'Pagar con Mercado Pago'}</button>
+                  <button aria-label="Agregar al carrito" disabled={selectedProduct.isFallback} onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }} className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-montesco-brown-dark px-5 py-3 text-montesco-brown-dark transition-all hover:bg-montesco-brown-dark hover:text-white disabled:cursor-not-allowed disabled:opacity-50"><Plus size={24} /></button>
                 </div>
               </div>
             </motion.div>

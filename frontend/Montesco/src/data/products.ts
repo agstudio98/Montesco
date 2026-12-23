@@ -29,6 +29,7 @@ export interface Product {
   condition?: 'Nuevo' | 'Usado';
   tags?: string[];
   isUserSubmitted?: boolean;
+  isFallback?: boolean;
 }
 
 /**
@@ -49,4 +50,4 @@ export const getFallbackProducts = (lang: string = 'es'): Product[] => [
   { _id: 'p10', name: lang === 'es' ? 'Mesa de luz con cajón' : 'Bedside Table with Drawer', price: 185000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1499933374294-4584851497cc?q=80&w=800', description: 'Mesa auxiliar compacta con espacio de guardado.', brand: 'Montesco Wood', countInStock: 10, condition: 'Nuevo' },
   { _id: 'p11', name: lang === 'es' ? 'Cómoda de seis cajones' : 'Six-Drawer Dresser', price: 720000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?q=80&w=800', description: 'Cómoda espaciosa con terminación símil madera.', brand: 'Montesco Home', countInStock: 3, condition: 'Nuevo' },
   { _id: 'p12', name: lang === 'es' ? 'Banqueta de madera maciza' : 'Solid Wood Bench', price: 350000, category: 'Muebles', image: 'https://images.unsplash.com/photo-1567016432779-094069958ad5?q=80&w=800', description: 'Banqueta versátil para comedor, recibidor o pie de cama.', brand: 'Montesco Wood', countInStock: 7, condition: 'Nuevo' }
-];
+].map(product => ({ ...product, isFallback: true as const })) as Product[];

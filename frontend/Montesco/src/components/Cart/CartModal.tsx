@@ -69,12 +69,12 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose }) => {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="relative w-full max-w-md bg-white dark:bg-montesco-black h-full shadow-2xl flex flex-col"
+            className="relative flex h-[100dvh] max-h-[100dvh] w-full flex-col bg-white shadow-2xl dark:bg-montesco-black sm:max-w-md"
           >
             {/* Cabecera */}
-            <div className="p-8 flex justify-between items-center border-b border-gray-100 dark:border-white/10">
-              <h2 className="text-3xl font-anton uppercase tracking-tighter text-montesco-black dark:text-montesco-white flex items-center gap-4">
-                <ShoppingBag /> Mi Carrito
+            <div className="flex items-center justify-between border-b border-gray-100 p-4 sm:p-6 dark:border-white/10">
+              <h2 className="flex items-center gap-3 text-2xl font-anton uppercase tracking-tighter text-montesco-black dark:text-montesco-white sm:text-3xl">
+                <ShoppingBag size={24} /> Mi Carrito
               </h2>
               <button onClick={onClose} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-montesco-black dark:text-montesco-white">
                 <X size={24} />
@@ -82,7 +82,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose }) => {
             </div>
 
             {/* Lista de Items */}
-            <div className="flex-1 overflow-y-auto p-8 space-y-6">
+            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
               {cart.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-gray-500 font-rem">
                   <ShoppingBag size={64} className="mb-4 opacity-20" />
@@ -97,7 +97,7 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose }) => {
                       <p className="text-gray-500 font-rem">{item.quantity} x ${item.price}</p>
                       <button 
                         onClick={() => removeFromCart(item._id)}
-                        className="mt-2 text-red-500 text-xs flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="mt-2 flex min-h-9 items-center gap-1 text-xs text-red-500 transition-opacity sm:opacity-70 sm:group-hover:opacity-100"
                       >
                         <Trash2 size={14} /> Eliminar
                       </button>
@@ -112,8 +112,8 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose }) => {
 
             {/* Footer / Total y Checkout */}
             {cart.length > 0 && (
-              <div className="p-8 bg-gray-50 dark:bg-white/5 border-t border-gray-100 dark:border-white/10">
-                <div className="flex justify-between items-center mb-8">
+              <div className="border-t border-gray-100 bg-gray-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 dark:border-white/10 dark:bg-white/5">
+                <div className="mb-5 flex items-center justify-between sm:mb-7">
                   <span className="font-rem text-gray-500 uppercase tracking-widest text-sm">Total Estimado</span>
                   <span className="font-anton text-3xl text-montesco-black dark:text-montesco-white">${total}</span>
                 </div>

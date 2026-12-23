@@ -75,28 +75,31 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-6">
+        <div className="fixed inset-0 z-[150] flex items-end justify-center overflow-y-auto bg-black/60 p-0 backdrop-blur-md sm:items-center sm:p-4 lg:p-6">
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+            className="absolute inset-0"
           ></motion.div>
           
           <motion.div 
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            className="relative w-full max-w-6xl bg-white dark:bg-montesco-black rounded-[40px] overflow-hidden shadow-2xl flex flex-col md:flex-row min-h-[700px]"
+            className="relative flex max-h-[100dvh] min-h-0 w-full flex-col overflow-y-auto rounded-t-3xl bg-white shadow-2xl dark:bg-montesco-black sm:max-h-[calc(100dvh-2rem)] sm:max-w-6xl sm:rounded-3xl md:min-h-[min(700px,calc(100dvh-2rem))] md:flex-row md:overflow-hidden"
           >
+            <button onClick={onClose} aria-label="Cerrar perfil" className="absolute right-3 top-3 z-20 rounded-full bg-white/90 p-2 text-montesco-black shadow-sm hover:bg-gray-100 dark:bg-montesco-black/90 dark:text-montesco-white dark:hover:bg-white/10 sm:right-5 sm:top-5">
+              <X size={21} />
+            </button>
             {/* Sidebar de Navegación del Perfil */}
-            <div className="w-full md:w-1/4 bg-gray-50 dark:bg-white/5 p-10 border-r border-gray-100 dark:border-white/10">
-              <div className="flex flex-col items-center mb-10 text-center">
+            <div className="w-full border-b border-gray-100 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5 sm:p-6 md:w-1/4 md:border-b-0 md:border-r md:p-8 lg:p-10">
+              <div className="mb-5 flex flex-row items-center gap-4 text-left sm:mb-8 md:flex-col md:text-center">
                 <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
                   <img 
                     src={user.profileImage || defaultAvatar} 
-                    className={`w-32 h-32 rounded-full object-cover border-4 border-white dark:border-gray-800 shadow-xl transition-all ${isUpdating ? 'opacity-50 animate-pulse scale-95' : 'group-hover:scale-105'}`}
+                    className={`h-16 w-16 shrink-0 rounded-full border-4 border-white object-cover shadow-xl transition-all dark:border-gray-800 sm:h-20 sm:w-20 md:h-28 md:w-28 ${isUpdating ? 'animate-pulse scale-95 opacity-50' : 'group-hover:scale-105'}`}
                     alt={user.name}
                   />
                   {!isUpdating && (
@@ -112,11 +115,11 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
                     accept="image/*"
                   />
                 </div>
-                <h3 className="mt-6 text-3xl font-anton text-montesco-black dark:text-montesco-white uppercase">{user.name}</h3>
-                <p className="text-gray-500 font-rem text-base">{user.email}</p>
+                <div className="min-w-0 md:w-full"><h3 className="truncate text-xl font-anton uppercase text-montesco-black dark:text-montesco-white sm:text-2xl md:mt-4 md:text-3xl">{user.name}</h3>
+                <p className="truncate text-sm text-gray-500 sm:text-base">{user.email}</p></div>
               </div>
 
-              <nav className="space-y-2">
+              <nav className="grid grid-cols-2 gap-2 md:flex md:flex-col">
                 <TabButton 
                   active={activeTab === 'info'} 
                   onClick={() => setActiveTab('info')} 
@@ -131,7 +134,7 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
                 />
                 <button 
                   onClick={() => { logout(); onClose(); }}
-                  className="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-red-500 hover:bg-red-500/10 transition-colors font-anton uppercase tracking-widest text-sm"
+                  className="col-span-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-anton uppercase tracking-wide text-red-500 transition-colors hover:bg-red-500/10 sm:gap-3 sm:text-sm md:justify-start md:rounded-2xl md:px-5 md:tracking-widest"
                 >
                   <LogOut size={20} /> {t('GESTOR.LOGOUT')}
                 </button>
@@ -139,11 +142,7 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
             </div>
 
             {/* Contenido Dinámico según pestaña activa */}
-            <div className="flex-1 p-10 overflow-y-auto relative">
-              <button onClick={onClose} className="absolute top-8 right-8 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-montesco-black dark:text-montesco-white">
-                <X size={24} />
-              </button>
-
+            <div className="relative min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 lg:p-10">
               {activeTab === 'info' && (
                 <InfoSection 
                   user={user} 
@@ -234,7 +233,7 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
 const TabButton: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactNode; label: string }> = ({ active, onClick, icon, label }) => (
   <button 
     onClick={onClick}
-    className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl transition-all font-anton uppercase tracking-widest text-sm ${active ? 'bg-montesco-brown-dark text-white shadow-lg' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-white/5'}`}
+    className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-anton uppercase tracking-wide transition-all sm:px-4 sm:text-sm md:justify-start md:gap-4 md:rounded-2xl md:px-6 md:py-4 md:tracking-widest ${active ? 'bg-montesco-brown-dark text-white shadow-lg' : 'text-gray-500 hover:bg-gray-200 dark:hover:bg-white/5'}`}
   >
     {icon} {label}
   </button>

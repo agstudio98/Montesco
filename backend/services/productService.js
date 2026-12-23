@@ -26,7 +26,7 @@ class ProductService {
       { _id: 'p10', name: lang === 'es' ? 'Escritorio de Nogal' : 'Walnut Desk', price: 420, category: 'Muebles', image: 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?q=80&w=800', description: 'Espacio de trabajo elegante y funcional.' },
       { _id: 'p11', name: lang === 'es' ? 'Lámpara de Techo Cristal' : 'Crystal Ceiling Lamp', price: 310, category: 'Iluminación', image: 'https://images.unsplash.com/photo-1543198126-a8ad8e47fb21?q=80&w=800', description: 'Elegancia radiante en cada detalle.' },
       { _id: 'p12', name: lang === 'es' ? 'Puff de Cuero Vintage' : 'Vintage Leather Ottoman', price: 135, category: 'Decoración', image: 'https://images.unsplash.com/photo-1567016432779-094069958ad5?q=80&w=800', description: 'Cuero genuino envejecido a mano.' }
-    ];
+    ].map(product => ({ ...product, isFallback: true }));
   }
 
   /**
