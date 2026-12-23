@@ -1,7 +1,14 @@
 import express from 'express';
-import { createPreference, paymentWebhook } from '../controllers/paymentController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { createPreference, paymentWebhook, getMyOrders, confirmDelivery, listTrackingOrders, advanceTracking, retryDelivery, listCarrierMessages, createCarrierMessage } from '../controllers/paymentController.js';
+import { protect, admin } from '../middleware/authMiddleware.js';
 const router = express.Router();
 router.post('/preference', protect, createPreference);
 router.post('/webhook', paymentWebhook);
+router.get('/orders', protect, getMyOrders);
+router.post('/orders/:id/delivery-confirmation', protect, confirmDelivery);
+router.get('/admin/tracking', protect, admin, listTrackingOrders);
+router.patch('/admin/tracking/:id/advance', protect, admin, advanceTracking);
+router.patch('/admin/tracking/:id/retry', protect, admin, retryDelivery);
+router.get('/admin/carriers/:provider/messages', protect, admin, listCarrierMessages);
+router.post('/admin/carriers/:provider/messages', protect, admin, createCarrierMessage);
 export default router;

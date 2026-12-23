@@ -4,6 +4,14 @@ import Product from '../models/Product.js';
 import Order from '../models/Order.js';
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
+import CarrierMessage from '../models/CarrierMessage.js';
+
+const trackingStages = {
+  1: { status: 'preparing', label: 'Preparando el pedido' },
+  2: { status: 'at_distribution_center', label: 'Llegó al centro de distribución' },
+  3: { status: 'left_distribution_center', label: 'Salió del centro de distribución' },
+  4: { status: 'arrived_at_home', label: 'El camión llegó al domicilio' },
+};
 
 const createPreference = asyncHandler(async (req, res) => {
   if (!process.env.MP_ACCESS_TOKEN) throw new AppError('Mercado Pago no está configurado en el servidor.', 503);
@@ -49,8 +57,81 @@ const paymentWebhook = asyncHandler(async (req, res) => {
   const payment = await result.json();
   if (payment.status === 'approved' && payment.external_reference) {
     const order = await Order.findById(payment.external_reference);
-    if (order && Number(payment.transaction_amount) === Number(order.totalPrice)) { order.isPaid = true; order.paidAt = new Date(); order.paymentResult = { id: String(payment.id), status: payment.status, update_time: payment.date_approved, email_address: payment.payer?.email }; await order.save(); }
+    if (order && Number(payment.transaction_amount) === Number(order.totalPrice)) {
+      order.isPaid = true; order.paidAt = new Date(); order.paymentResult = { id: String(payment.id), status: payment.status, update_time: payment.date_approved, email_address: payment.payer?.email };
+      if (!order.trackingHistory.length) order.trackingHistory.push({ stage: 1, status: 'preparing', message: 'Pago confirmado. El pedido se está preparando.' });
+      await order.save();
+    }
   }
   res.sendStatus(200);
 });
-export { createPreference, paymentWebhook };
+
+const getMyOrders = asyncHandler(async (req, res) => {
+  const orders = await Order.find({ user: req.user._id, isPaid: true }).sort({ createdAt: -1 });
+  res.json({ status: 'success', data: orders });
+});
+
+const confirmDelivery = asyncHandler(async (req, res) => {
+  const order = await Order.findOne({ _id: req.params.id, user: req.user._id, isPaid: true });
+  if (!order) throw new AppError('Pedido no encontrado.', 404);
+  if (order.trackingStage !== 4 || order.trackingStatus !== 'arrived_at_home') throw new AppError('El pedido todavía no figura como llegado al domicilio.', 409);
+  if (req.body.received === true) {
+    order.deliveryConfirmation = 'received'; order.isDelivered = true; order.deliveredAt = new Date(); order.deliveryIssue = '';
+    order.trackingHistory.push({ stage: 4, status: 'delivered', message: 'El cliente confirmó que recibió el pedido.' });
+  } else {
+    order.deliveryConfirmation = 'issue_reported'; order.trackingStatus = 'delivery_issue'; order.deliveryIssue = String(req.body.note || 'El cliente indicó que todavía no recibió el pedido.').trim().slice(0, 500);
+    order.trackingHistory.push({ stage: 4, status: 'delivery_issue', message: order.deliveryIssue });
+  }
+  await order.save(); res.json({ status: 'success', data: order });
+});
+
+const listTrackingOrders = asyncHandler(async (_req, res) => {
+  const orders = await Order.find({ isPaid: true, isDelivered: false }).populate('user', 'name email').sort({ createdAt: 1 });
+  res.json({ status: 'success', data: orders });
+});
+
+const advanceTracking = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order || !order.isPaid) throw new AppError('Pedido pagado no encontrado.', 404);
+  if (order.isDelivered || order.trackingStatus === 'delivery_issue') throw new AppError('Resuelve primero la incidencia de entrega.', 409);
+  if (order.trackingStage >= 4) throw new AppError('El pedido ya está en la etapa de entrega al domicilio.', 409);
+  const provider = req.body.provider || order.trackingProvider;
+  if (!['oca', 'andreani'].includes(provider)) throw new AppError('Seleccioná OCA o Andreani para el envío.', 400);
+  order.trackingProvider = provider;
+  order.trackingStage += 1;
+  const stage = trackingStages[order.trackingStage];
+  order.trackingStatus = stage.status;
+  order.deliveryConfirmation = order.trackingStage === 4 ? 'pending' : order.deliveryConfirmation;
+  order.trackingHistory.push({ stage: order.trackingStage, status: stage.status, message: `${stage.label} · ${provider === 'oca' ? 'OCA' : 'Andreani'}` });
+  await order.save(); res.json({ status: 'success', data: order });
+});
+
+const retryDelivery = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order || !order.isPaid) throw new AppError('Pedido pagado no encontrado.', 404);
+  if (order.trackingStatus !== 'delivery_issue') throw new AppError('El pedido no tiene una incidencia de entrega.', 409);
+  order.trackingStage = 3; order.trackingStatus = 'left_distribution_center'; order.deliveryConfirmation = 'pending'; order.deliveryIssue = '';
+  order.trackingHistory.push({ stage: 3, status: 'left_distribution_center', message: 'El administrador reprogramó el envío para un nuevo intento de entrega.' });
+  await order.save(); res.json({ status: 'success', data: order });
+});
+
+const listCarrierMessages = asyncHandler(async (req, res) => {
+  const { provider } = req.params;
+  if (!['oca', 'andreani'].includes(provider)) throw new AppError('Distribuidor inválido.', 400);
+  const messages = await CarrierMessage.find({ provider, order: req.query.order }).sort({ createdAt: 1 });
+  res.json({ status: 'success', data: messages });
+});
+
+const createCarrierMessage = asyncHandler(async (req, res) => {
+  const { provider } = req.params;
+  if (!['oca', 'andreani'].includes(provider)) throw new AppError('Distribuidor inválido.', 400);
+  if (!mongoose.Types.ObjectId.isValid(req.body.order)) throw new AppError('Pedido inválido.', 400);
+  const text = String(req.body.text || '').trim();
+  if (!text || text.length > 2000) throw new AppError('El mensaje debe tener entre 1 y 2000 caracteres.', 400);
+  const order = await Order.findById(req.body.order);
+  if (!order || order.trackingProvider !== provider) throw new AppError('El pedido no pertenece a este distribuidor.', 404);
+  const message = await CarrierMessage.create({ provider, order: order._id, sender: req.body.sender === 'distributor' ? 'distributor' : 'admin', text });
+  res.status(201).json({ status: 'success', data: message });
+});
+
+export { createPreference, paymentWebhook, getMyOrders, confirmDelivery, listTrackingOrders, advanceTracking, retryDelivery, listCarrierMessages, createCarrierMessage };

@@ -54,6 +54,7 @@ export const Navbar: React.FC = () => {
             <Link to="/support" className="hover:text-montesco-brown-dark dark:hover:text-montesco-brown-light transition-colors">
               {t('NAVBAR.SUPPORT')}
             </Link>
+            {user && <Link to="/orders" className="hover:text-montesco-brown-dark dark:hover:text-montesco-brown-light transition-colors">Mis pedidos</Link>}
             
             <div className="flex items-center space-x-4 border-l pl-8 border-gray-300 dark:border-gray-700">
               {/* Cambiador de Idioma */}
@@ -133,6 +134,7 @@ export const Navbar: React.FC = () => {
             <div className="flex flex-col space-y-3 p-4 sm:space-y-4 sm:p-6">
               <Link to="/catalog" onClick={toggleMenu} className="text-xl font-anton uppercase">{t('NAVBAR.CATALOG')}</Link>
               <Link to="/support" onClick={toggleMenu} className="text-xl font-anton uppercase">{t('NAVBAR.SUPPORT')}</Link>
+              {user && <Link to="/orders" onClick={toggleMenu} className="text-xl font-anton uppercase">Mis pedidos</Link>}
               {user ? (
                 <button onClick={() => { setIsGestorOpen(true); toggleMenu(); }} className="flex min-h-14 items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-gray-100 dark:hover:bg-white/5">
                   <img src={user.profileImage || `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(user.name)}`} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
