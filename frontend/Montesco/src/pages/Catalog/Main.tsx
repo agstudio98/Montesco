@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, X, Plus, CheckCircle, Search, Truck, Star, Heart, BadgeCheck } from 'lucide-react';
+import { ShoppingBag, X, Plus, Search, Truck, Star, Heart, BadgeCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import type { Product } from '../../data/products';
@@ -36,7 +36,8 @@ export const CatalogMain: React.FC = () => {
   // Estados de Modales
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCheckout, setShowCheckout] = useState(false);
-  const [purchaseSuccess, setPurchaseSuccess] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
   const catalogProducts: Product[] = allProducts;
 
   /**
@@ -125,15 +126,17 @@ export const CatalogMain: React.FC = () => {
   const handleConfirmPurchase = async () => {
     if (!user) { setShowAuthModal(true); return; }
     const items = cart.length ? cart.map(item => ({ productId: item._id, quantity: item.quantity })) : selectedProduct ? [{ productId: selectedProduct._id, quantity: 1 }] : [];
+    if (!items.length) return;
+    setCheckoutLoading(true); setCheckoutError('');
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/payments/preference`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ items }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'No se pudo iniciar el pago.');
+      if (!response.ok || !data.data?.checkoutUrl) throw new Error(data.message || 'No se pudo conectar con Mercado Pago.');
       window.location.assign(data.data.checkoutUrl);
     } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : 'No se pudo iniciar el pago.');
       setShowCheckout(true);
-      console.error(error);
-    }
+    } finally { setCheckoutLoading(false); }
   };
 
   useEffect(() => {
@@ -268,7 +271,7 @@ export const CatalogMain: React.FC = () => {
                 <p className="mb-7 break-words font-rem text-base leading-relaxed text-gray-500 sm:text-lg">{selectedProduct.description}</p>
                 {selectedProduct.tags?.length ? <div className="mb-6 flex flex-wrap gap-2">{selectedProduct.tags.map(tag => <span key={tag} className="rounded-full bg-montesco-brown-dark/10 px-3 py-1 text-xs">#{tag}</span>)}</div> : null}
                 <div className="mt-auto flex flex-col gap-3 pt-2 sm:flex-row">
-                  <button onClick={handleConfirmPurchase} className="min-h-14 flex-1 rounded-2xl bg-montesco-brown-dark py-4 text-lg font-anton text-white transition-all hover:shadow-2xl sm:text-xl">Confirmar Compra</button>
+                  <button onClick={handleConfirmPurchase} disabled={checkoutLoading} className="min-h-14 flex-1 rounded-2xl bg-montesco-brown-dark py-4 text-lg font-anton text-white transition-all hover:shadow-2xl disabled:cursor-wait disabled:opacity-60 sm:text-xl">{checkoutLoading ? 'Conectando con Mercado Pago…' : 'Pagar con Mercado Pago'}</button>
                   <button aria-label="Agregar al carrito" onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }} className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-montesco-brown-dark px-5 py-3 text-montesco-brown-dark transition-all hover:bg-montesco-brown-dark hover:text-white"><Plus size={24} /></button>
                 </div>
               </div>
@@ -284,26 +287,13 @@ export const CatalogMain: React.FC = () => {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowCheckout(false)} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="relative bg-white dark:bg-montesco-black p-12 rounded-[50px] max-w-lg w-full shadow-2xl border border-white/10 text-center">
               <h3 className="text-4xl font-anton mb-5 text-montesco-black dark:text-montesco-white uppercase">No se pudo iniciar el pago</h3>
-              <p className="mb-8 text-gray-500">Intentá nuevamente en unos minutos o contactá a soporte si el problema continúa.</p>
+              <p className="mb-8 text-gray-500">{checkoutError || 'Intentá nuevamente en unos minutos o contactá a soporte si el problema continúa.'}</p>
               <button onClick={() => setShowCheckout(false)} className="w-full py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl uppercase tracking-widest">Cerrar</button>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* Feedback de Éxito */}
-      <AnimatePresence>
-        {purchaseSuccess && (
-          <div className="fixed inset-0 z-[180] flex items-center justify-center p-6">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPurchaseSuccess(false)} className="absolute inset-0 bg-black/60 backdrop-blur-md" />
-            <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }} className="relative bg-white dark:bg-montesco-black p-12 rounded-[50px] max-w-md w-full text-center shadow-2xl">
-              <div className="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-8 text-white"><CheckCircle size={48} /></div>
-              <h3 className="text-4xl font-anton mb-4 text-montesco-black dark:text-montesco-white uppercase tracking-tighter">¡Pago Exitoso!</h3>
-              <button onClick={() => setPurchaseSuccess(false)} className="w-full py-5 bg-montesco-black dark:bg-white text-white dark:text-montesco-black rounded-2xl font-anton text-xl uppercase tracking-widest">Entendido</button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };

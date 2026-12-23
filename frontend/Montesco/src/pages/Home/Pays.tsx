@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { withTranslation, type WithTranslation } from 'react-i18next';
-import { CreditCard, Banknote, Landmark } from 'lucide-react';
+import { CreditCard } from 'lucide-react';
 
 /**
  * @interface Props
@@ -25,9 +25,7 @@ class PaysComponent extends React.Component<Props> {
      * Configuración de métodos de pago y sus promociones.
      */
     const paymentMethods = [
-      { icon: <CreditCard size={32} />, name: 'Tarjeta de Crédito', promo: '3 Cuotas sin interés' },
-      { icon: <Landmark size={32} />, name: 'Transferencia', promo: '15% de Descuento' },
-      { icon: <Banknote size={32} />, name: 'Efectivo', promo: '10% de Descuento' },
+      { icon: <CreditCard size={32} />, name: 'Mercado Pago', promo: 'Pagá de forma segura desde el checkout' },
     ];
 
     return (
@@ -37,7 +35,7 @@ class PaysComponent extends React.Component<Props> {
             {t('HOME.PAYS')}
           </h2>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="mx-auto grid max-w-xl grid-cols-1 gap-8">
             {paymentMethods.map((method, idx) => (
               <div 
                 key={idx} 

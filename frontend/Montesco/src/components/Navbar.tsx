@@ -160,7 +160,7 @@ export const Navbar: React.FC = () => {
 
       {/* Modales Compartidos */}
       <GestorUser isOpen={isGestorOpen} onClose={() => setIsGestorOpen(false)} />
-      <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} onCheckout={() => { setIsCartOpen(false); }} />
+      <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </>
   );
 };

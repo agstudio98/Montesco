@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, User, Shield, CreditCard, LogOut, Camera, Plus, Trash2, CheckCircle } from 'lucide-react';
+import { X, User, Shield, CreditCard, LogOut, Camera, CheckCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 
@@ -30,7 +30,7 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   
   // Estados de navegación y carga
-  const [activeTab, setActiveTab] = useState<'info' | 'security' | 'payment'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'security'>('info');
   const [isUpdating, setIsUpdating] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -46,7 +46,6 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
   // Funciones de utilidad para feedback
   const showSuccess = (msg: string) => setFeedback({ type: 'success', message: msg });
   const showError = (msg: string) => setFeedback({ type: 'error', message: msg });
-  const showConfirm = (msg: string, onConfirm: () => void) => setFeedback({ type: 'confirm', message: msg, onConfirm });
 
   const defaultAvatar = `https://api.dicebear.com/9.x/avataaars/svg?seed=${user.name}`;
 
@@ -130,12 +129,6 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
                   icon={<Shield size={20} />} 
                   label={t('GESTOR.TABS.SECURITY')} 
                 />
-                <TabButton 
-                  active={activeTab === 'payment'} 
-                  onClick={() => setActiveTab('payment')} 
-                  icon={<CreditCard size={20} />} 
-                  label={t('GESTOR.TABS.PAYMENT')} 
-                />
                 <button 
                   onClick={() => { logout(); onClose(); }}
                   className="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-red-500 hover:bg-red-500/10 transition-colors font-anton uppercase tracking-widest text-sm"
@@ -171,18 +164,6 @@ export const GestorUser: React.FC<GestorUserProps> = ({ isOpen, onClose }) => {
                   showError={showError}
                 />
               )}
-              {activeTab === 'payment' && (
-                <PaymentSection 
-                  user={user} 
-                  updateUser={updateUser} 
-                  isUpdating={isUpdating} 
-                  setIsUpdating={setIsUpdating}
-                  showSuccess={showSuccess}
-                  showError={showError}
-                  showConfirm={showConfirm}
-                />
-              )}
-
               {/* Modal de Feedback Inline */}
               <AnimatePresence>
                 {feedback && (
@@ -443,192 +424,3 @@ const SecuritySection = ({ user, updateUser, isUpdating, setIsUpdating, showSucc
   );
 };
 
-/**
- * Sección de Métodos de Pago.
- */
-const PaymentSection = ({ user, updateUser, isUpdating, setIsUpdating, showSuccess, showError, showConfirm }: any) => {
-  const { t } = useTranslation();
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [cardBlocks, setCardBlocks] = useState(['', '', '', '']);
-  const [cvv, setCvv] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [holder, setHolder] = useState('');
-  const [type, setType] = useState('visa');
-
-  const handleCardChange = (index: number, value: string) => {
-    const onlyNums = value.replace(/\D/g, '').slice(0, 4);
-    const newBlocks = [...cardBlocks];
-    newBlocks[index] = onlyNums;
-    setCardBlocks(newBlocks);
-
-    // Salto automático al siguiente input
-    if (onlyNums.length === 4 && index < 3) {
-      const nextInput = document.getElementById(`card-block-${index + 1}`);
-      nextInput?.focus();
-    }
-  };
-
-  const handleAddMethod = async () => {
-    const cardNumber = cardBlocks.join(' ');
-    if (cardBlocks.some(b => b.length < 4) || cvv.length < 3 || expiry.length < 4 || !holder) {
-      showError("Por favor, completa todos los campos correctamente.");
-      return;
-    }
-
-    const updatedMethods = [...(user.paymentMethods || []), { 
-      type, 
-      number: `**** **** **** ${cardBlocks[3]}`, 
-      fullNumber: cardNumber,
-      holder: holder.toUpperCase(), 
-      expiry: `${expiry.slice(0, 2)}/${expiry.slice(2, 4)}` 
-    }];
-
-    setIsUpdating(true);
-    try {
-      await updateUser({ paymentMethods: updatedMethods });
-      setShowAddForm(false);
-      setCardBlocks(['', '', '', '']);
-      setCvv('');
-      setExpiry('');
-      setHolder('');
-      showSuccess("¡Método de pago añadido!");
-    } catch (err: any) {
-      showError(`Error al guardar el método de pago: ${err.message}`);
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  const handleDeleteMethod = (index: number) => {
-    showConfirm("¿Estás seguro de eliminar este método de pago?", async () => {
-      setIsUpdating(true);
-      try {
-        await updateUser({ paymentMethods: user.paymentMethods.filter((_: any, i: number) => i !== index) });
-        showSuccess("Método de pago eliminado.");
-      } catch (err: any) {
-        showError(`Error al eliminar: ${err.message}`);
-      } finally {
-        setIsUpdating(false);
-      }
-    });
-  };
-
-  return (
-    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-      <div className="flex justify-between items-center mb-12">
-        <h2 className="text-4xl font-anton text-montesco-black dark:text-montesco-white uppercase">{t('GESTOR.PAYMENT.TITLE')}</h2>
-        <button 
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-3 px-6 py-4 bg-montesco-brown-dark text-white rounded-2xl hover:shadow-xl transition-all font-anton uppercase text-sm"
-        >
-          <Plus size={20} /> {showAddForm ? 'Cancelar' : t('GESTOR.PAYMENT.ADD')}
-        </button>
-      </div>
-
-      {/* Formulario para añadir nueva tarjeta */}
-      {showAddForm && (
-        <div className="space-y-6 mb-12 p-8 border border-montesco-brown-dark/20 rounded-[35px] bg-montesco-brown-light/5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-xs font-anton uppercase text-gray-400 ml-2">Tipo de Tarjeta</label>
-              <select 
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                className="w-full p-4 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 font-rem"
-              >
-                <option value="visa">Visa</option>
-                <option value="mastercard">Mastercard</option>
-                <option value="mercadopago">Mercado Pago</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-anton uppercase text-gray-400 ml-2">Nombre del Titular</label>
-              <input 
-                type="text" 
-                placeholder="EJ. JUAN PEREZ" 
-                value={holder}
-                onChange={(e) => setHolder(e.target.value)}
-                className="w-full p-4 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 font-rem uppercase"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-xs font-anton uppercase text-gray-400 ml-2">Número de Tarjeta (16 dígitos)</label>
-            <div className="flex gap-2">
-              {[0, 1, 2, 3].map(i => (
-                <input 
-                  key={i}
-                  id={`card-block-${i}`}
-                  type="text"
-                  maxLength={4}
-                  placeholder="0000"
-                  value={cardBlocks[i]}
-                  onChange={(e) => handleCardChange(i, e.target.value)}
-                  className="w-1/4 p-4 text-center rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 font-rem tracking-widest"
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-xs font-anton uppercase text-gray-400 ml-2">Fecha (MMYY)</label>
-              <input 
-                type="text" 
-                maxLength={4}
-                placeholder="1228" 
-                value={expiry}
-                onChange={(e) => setExpiry(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                className="w-full p-4 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 font-rem text-center tracking-widest"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-anton uppercase text-gray-400 ml-2">CVV (3 dígitos)</label>
-              <input 
-                type="password" 
-                maxLength={3}
-                placeholder="***" 
-                value={cvv}
-                onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                className="w-full p-4 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 font-rem text-center tracking-widest"
-              />
-            </div>
-          </div>
-
-          <button 
-            onClick={handleAddMethod}
-            disabled={isUpdating}
-            className="w-full py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton uppercase text-xl hover:shadow-2xl transition-all disabled:opacity-50"
-          >
-            {isUpdating ? 'Procesando...' : 'Confirmar y Agregar Tarjeta'}
-          </button>
-        </div>
-      )}
-
-      {/* Grid de Tarjetas Guardadas */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {(user.paymentMethods || []).map((method: any, idx: number) => (
-          <div key={idx} className="p-8 border border-gray-100 dark:border-white/10 rounded-[35px] flex justify-between items-center bg-white dark:bg-white/5 group relative overflow-hidden">
-             <div className="flex items-center gap-6 z-10">
-               <div className="w-20 h-12 bg-gray-100 dark:bg-white/10 rounded-xl flex items-center justify-center font-anton text-sm uppercase italic">
-                 {method.type}
-               </div>
-               <div>
-                 <h4 className="text-xl font-anton text-montesco-black dark:text-montesco-white">{method.number}</h4>
-                 <p className="text-xs text-gray-500 uppercase font-rem tracking-widest">{method.holder} • {method.expiry}</p>
-               </div>
-             </div>
-             <button 
-              onClick={() => handleDeleteMethod(idx)}
-              className="p-3 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all z-10"
-             >
-               <Trash2 size={24} />
-             </button>
-             <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-montesco-brown-light/5 rounded-full blur-2xl group-hover:bg-montesco-brown-light/10 transition-colors"></div>
-          </div>
-        ))}
-      </div>
-    </motion.div>
-  );
-};

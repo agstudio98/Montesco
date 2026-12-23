@@ -14,7 +14,7 @@ class SupportService {
       es: [
         {
           keywords: ['pago', 'pagar', 'metodo', 'tarjeta', 'visa', 'mastercard', 'mercadopago'],
-          text: 'En Montesco aceptamos Visa, Mastercard y Mercado Pago. Puedes gestionar tus métodos de pago desde tu perfil en la sección "Pagos".'
+          text: 'Las compras se realizan únicamente a través de Mercado Pago. Al finalizar el checkout te redirigiremos a su plataforma segura para completar el pago.'
         },
         {
           keywords: ['funcionamiento', 'funciona', 'como', 'ayuda', 'guia'],
@@ -36,7 +36,7 @@ class SupportService {
       en: [
         {
           keywords: ['payment', 'pay', 'method', 'card', 'visa', 'mastercard', 'mercadopago'],
-          text: 'At Montesco we accept Visa, Mastercard, and Mercado Pago. You can manage your payment methods from your profile in the "Payments" section.'
+          text: 'Purchases are completed exclusively through Mercado Pago. Checkout redirects you to its secure platform to finish the payment.'
         },
         {
           keywords: ['operation', 'how it works', 'help', 'guide', 'works'],

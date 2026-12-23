@@ -12,12 +12,10 @@ import { useAuth } from '../../context/AuthContext';
  * @interface CartModalProps
  * @property {boolean} isOpen - Controla la visibilidad del modal.
  * @property {function} onClose - Cierra el modal.
- * @property {function} onCheckout - Acción para confirmar la compra.
  */
 interface CartModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCheckout: () => void;
 }
 
 /**
@@ -26,13 +24,31 @@ interface CartModalProps {
  * @param {CartModalProps} props
  * @returns {JSX.Element}
  */
-export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onCheckout }) => {
-  const { cart, removeFromCart } = useAuth();
+export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose }) => {
+  const { cart, removeFromCart, user, setShowAuthModal } = useAuth();
+  const [checkoutLoading, setCheckoutLoading] = React.useState(false);
+  const [checkoutError, setCheckoutError] = React.useState('');
   
   /**
    * Calcula el subtotal acumulado del carrito.
    */
   const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const startCheckout = async () => {
+    if (!user) { onClose(); setShowAuthModal(true); return; }
+    setCheckoutLoading(true); setCheckoutError('');
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/payments/preference`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+        body: JSON.stringify({ items: cart.map(item => ({ productId: item._id, quantity: item.quantity })) }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.data?.checkoutUrl) throw new Error(result.message || 'No se pudo conectar con Mercado Pago.');
+      window.location.assign(result.data.checkoutUrl);
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : 'No se pudo iniciar el pago.');
+    } finally { setCheckoutLoading(false); }
+  };
 
   return (
     <AnimatePresence>
@@ -102,11 +118,13 @@ export const CartModal: React.FC<CartModalProps> = ({ isOpen, onClose, onCheckou
                   <span className="font-anton text-3xl text-montesco-black dark:text-montesco-white">${total}</span>
                 </div>
                 <button 
-                  onClick={onCheckout}
-                  className="w-full py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl hover:shadow-xl transition-all flex items-center justify-center gap-3"
+                  onClick={startCheckout}
+                  disabled={checkoutLoading}
+                  className="w-full py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl hover:shadow-xl transition-all flex items-center justify-center gap-3 disabled:cursor-wait disabled:opacity-60"
                 >
-                  Confirmar Compra <ChevronRight size={20} />
+                  {checkoutLoading ? 'Conectando con Mercado Pago…' : 'Pagar con Mercado Pago'} <ChevronRight size={20} />
                 </button>
+                {checkoutError && <p role="alert" className="mt-3 rounded-xl bg-red-100 p-3 text-sm text-red-700">{checkoutError}</p>}
               </div>
             )}
           </motion.div>
