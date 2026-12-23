@@ -60,6 +60,16 @@ class UserService {
     throw new AppError('Credenciales inválidas. Por favor, revisa tu email y contraseña.', 401);
   }
 
+  async loginAdmin(identifier, password) {
+    this._checkDatabase();
+    const normalized = typeof identifier === 'string' ? identifier.trim() : '';
+    const user = await User.findOne({ isAdmin: true, $or: [{ email: normalized.toLowerCase() }, { name: normalized }] });
+    if (!user || !(await user.matchPassword(password))) throw new AppError('Usuario o contraseña de administrador incorrectos.', 401);
+    const userResponse = user.toObject();
+    delete userResponse.password;
+    return { ...userResponse, token: this.generateToken(user._id) };
+  }
+
   /**
    * Registra un nuevo usuario.
    * @param {Object} userData 

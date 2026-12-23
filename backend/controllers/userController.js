@@ -5,6 +5,7 @@
 
 import userService from '../services/userService.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import AppError from '../utils/AppError.js';
 
 /**
  * @desc    Autenticar usuario y obtener token
@@ -19,6 +20,13 @@ const authUser = asyncHandler(async (req, res) => {
     status: 'success',
     data: user
   });
+});
+
+const authAdmin = asyncHandler(async (req, res) => {
+  const { username, password } = req.body;
+  if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) throw new AppError('Ingresá usuario y contraseña.', 400);
+  const user = await userService.loginAdmin(username, password);
+  res.status(200).json({ status: 'success', data: user });
 });
 
 /**
@@ -60,4 +68,4 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   });
 });
 
-export { authUser, registerUser, verifyEmail, googleLogin, updateUserProfile };
+export { authUser, authAdmin, registerUser, verifyEmail, googleLogin, updateUserProfile };
