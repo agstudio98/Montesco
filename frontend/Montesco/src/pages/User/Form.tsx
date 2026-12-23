@@ -126,17 +126,17 @@ export const UserForm: React.FC = () => {
   // Renderizado condicional si el usuario ya está logueado
   if (user) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh]">
+      <div className="flex min-h-[calc(100svh-8rem)] w-full flex-col items-center justify-center px-1 py-6 sm:px-3 sm:py-10">
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="glass dark:glass-dark p-12 rounded-[50px] text-center max-w-md w-full"
+          className="glass dark:glass-dark w-full max-w-md rounded-3xl p-5 text-center sm:rounded-[36px] sm:p-8 md:p-10"
         >
-          <h2 className="text-4xl font-anton uppercase mb-4 text-montesco-black dark:text-montesco-white">¡Bienvenido, {user.name}!</h2>
-          <p className="font-rem text-gray-500 mb-8">Has iniciado sesión correctamente.</p>
+          <h2 className="mb-3 break-words text-3xl font-anton uppercase text-montesco-black dark:text-montesco-white sm:text-4xl">¡Bienvenido, {user.name}!</h2>
+          <p className="mb-6 text-sm text-gray-500 sm:mb-8 sm:text-base">Has iniciado sesión correctamente.</p>
           <button 
             onClick={logout}
-            className="w-full py-4 bg-montesco-black text-white dark:bg-white dark:text-montesco-black rounded-2xl font-anton text-xl hover:opacity-80 transition-opacity"
+            className="min-h-12 w-full rounded-2xl bg-montesco-black px-4 py-3 text-lg font-anton text-white transition-opacity hover:opacity-80 dark:bg-white dark:text-montesco-black sm:py-4 sm:text-xl"
           >
             {t('NAVBAR.LOGOUT')}
           </button>
@@ -146,38 +146,39 @@ export const UserForm: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh] py-12">
+    <div className="flex min-h-[calc(100svh-8rem)] w-full flex-col items-center justify-center py-5 sm:py-10">
       <motion.div 
         key={isLogin ? 'login' : 'signup'}
         initial={{ opacity: 0, x: isLogin ? -20 : 20 }}
         animate={{ opacity: 1, x: 0 }}
-        className="w-full max-w-lg glass dark:glass-dark p-12 rounded-[50px] shadow-2xl relative overflow-hidden"
+        className="relative w-full max-w-lg overflow-hidden rounded-3xl glass p-5 shadow-2xl dark:glass-dark sm:rounded-[36px] sm:p-8 md:p-10"
       >
         <div className="absolute -top-20 -right-20 w-64 h-64 bg-montesco-brown-light/10 rounded-full blur-3xl"></div>
         
-        <h2 className="text-5xl font-anton uppercase text-center mb-10 tracking-tighter text-montesco-black dark:text-montesco-white">
+        <h2 className="mb-6 text-center text-3xl font-anton uppercase tracking-tight text-montesco-black dark:text-montesco-white sm:mb-8 sm:text-4xl md:text-5xl">
           {isLogin ? t('USER.LOGIN_TITLE') : t('USER.SIGNUP_TITLE')}
         </h2>
         
         {/* Alerta de Error */}
         {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-2xl text-red-500 text-sm font-rem flex items-center gap-3">
-            <AlertCircle size={18} />
+          <div role="alert" className="mb-5 flex items-start gap-3 break-words rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-500 sm:mb-6 sm:p-4">
+            <AlertCircle className="mt-0.5 shrink-0" size={18} />
             {error}
           </div>
         )}
 
-        <form onSubmit={handleAction} className="space-y-6">
+        <form onSubmit={handleAction} className="space-y-4 sm:space-y-5">
           {!isLogin && !requiresVerification && (
             <div className="relative">
               <Globe className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
               <input 
                 type="text" 
                 minLength={2}
-                placeholder="Nombre completo" 
+                placeholder="Nombre completo"
+                autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark text-montesco-black dark:text-montesco-white"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-3 text-base text-montesco-black focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark dark:text-montesco-white sm:rounded-2xl sm:py-4 sm:pl-12 sm:pr-4"
                 required
               />
             </div>
@@ -188,10 +189,12 @@ export const UserForm: React.FC = () => {
             <input 
               type="email" 
               required
+              autoComplete="email"
+              inputMode="email"
               placeholder="Email" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark text-montesco-black dark:text-montesco-white"
+              className="min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-3 text-base text-montesco-black focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark dark:text-montesco-white sm:rounded-2xl sm:py-4 sm:pl-12 sm:pr-4"
               required
             />
           </div>}
@@ -201,35 +204,36 @@ export const UserForm: React.FC = () => {
             <input 
               type="password" 
               required
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
               minLength={!isLogin && !requiresVerification ? 10 : undefined}
               placeholder="Contraseña" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark text-montesco-black dark:text-montesco-white"
+              className="min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-3 text-base text-montesco-black focus:outline-none focus:ring-2 focus:ring-montesco-brown-dark dark:text-montesco-white sm:rounded-2xl sm:py-4 sm:pl-12 sm:pr-4"
               required
             />
           </div>}
-          {requiresVerification && <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required value={verificationCode} onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))} className="w-full px-4 py-4 rounded-2xl bg-white/5 border border-white/10 text-center tracking-[.5em]" placeholder="Código de seis dígitos" />}
+          {requiresVerification && <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required value={verificationCode} onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))} className="min-h-12 w-full min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-center text-lg tracking-[.35em] sm:rounded-2xl sm:px-4 sm:py-4 sm:tracking-[.5em]" placeholder="Código de seis dígitos" />}
           
           <button 
             type="submit"
             disabled={loading}
-            className="w-full py-5 bg-montesco-brown-dark text-white rounded-2xl font-anton text-xl hover:shadow-xl transition-shadow flex items-center justify-center gap-3 disabled:opacity-50"
+            className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-montesco-brown-dark px-4 py-3 text-lg font-anton text-white transition-shadow hover:shadow-xl disabled:opacity-50 sm:rounded-2xl sm:py-4 sm:text-xl"
           >
             {loading ? <Loader2 className="animate-spin" size={24} /> : requiresVerification ? 'Confirmar correo' : (isLogin ? t('NAVBAR.LOGIN') : t('USER.REGISTER_BUTTON'))}
           </button>
         </form>
 
         {import.meta.env.VITE_APK_BUILD !== 'true' && (
-          <div className="mt-5 flex justify-center">
+          <div className="mt-5 flex w-full justify-center overflow-hidden">
           <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
             <GoogleLogin onSuccess={(response) => handleGoogleSuccess(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
           </GoogleOAuthProvider>
         </div>
         )}
 
-        <div className="mt-8 text-center">
-          <p className="font-rem text-gray-500">
+        <div className="mt-6 text-center sm:mt-8">
+          <p className="text-sm leading-relaxed text-gray-500 sm:text-base">
             {isLogin ? t('USER.NO_ACCOUNT') : t('USER.HAVE_ACCOUNT')}{' '}
             <button 
               onClick={toggleMode}

@@ -13,7 +13,7 @@ import { UserForm } from './User/Form';
 export class User extends React.Component {
   render() {
     return (
-      <main className="pt-32 px-6 max-w-7xl mx-auto min-h-screen">
+      <main className="mx-auto min-h-screen w-full max-w-7xl px-4 pb-8 pt-24 sm:px-6 sm:pb-12 sm:pt-28 md:pt-32">
         {/* Componente inteligente de autenticación */}
         <UserForm />
       </main>
