@@ -314,13 +314,17 @@ const InfoSection = ({ user, updateUser, isUpdating, setIsUpdating, showSuccess,
 /**
  * Sección de Seguridad y Contraseña.
  */
-const SecuritySection = ({ user, updateUser, isUpdating, setIsUpdating, showSuccess, showError }: any) => {
+const SecuritySection = ({ updateUser, isUpdating, setIsUpdating, showSuccess, showError }: any) => {
   const { t } = useTranslation();
   const [showPwdForm, setShowPwdForm] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const handlePasswordUpdate = async () => {
+    if (password.length < 10) {
+      showError('La contraseña debe tener al menos 10 caracteres.');
+      return;
+    }
     if (password !== confirmPassword) {
       showError("Las contraseñas no coinciden");
       return;
@@ -339,85 +343,58 @@ const SecuritySection = ({ user, updateUser, isUpdating, setIsUpdating, showSucc
     }
   };
 
-  const toggle2FA = async () => {
-    setIsUpdating(true);
-    try {
-      await updateUser({ twoFactorEnabled: !user.twoFactorEnabled });
-      showSuccess(`2FA ${!user.twoFactorEnabled ? 'activado' : 'desactivado'}`);
-    } catch (err: any) {
-      showError(`Error: ${err.message}`);
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
   return (
     <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-      <h2 className="text-4xl font-anton mb-12 text-montesco-black dark:text-montesco-white uppercase">{t('GESTOR.SECURITY.TITLE')}</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-        {/* Card 2FA */}
-        <div className="p-8 border border-gray-100 dark:border-white/10 rounded-[35px] bg-gray-50 dark:bg-white/5">
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <h4 className="text-2xl font-anton text-montesco-black dark:text-montesco-white uppercase">{t('GESTOR.SECURITY.TFA_TITLE')}</h4>
-              <p className="text-sm font-rem text-gray-500 mt-2">{t('GESTOR.SECURITY.TFA_DESC')}</p>
-            </div>
-            <button 
-              onClick={toggle2FA}
-              disabled={isUpdating}
-              className={`w-16 h-9 rounded-full transition-colors relative ${user.twoFactorEnabled ? 'bg-green-500' : 'bg-gray-300'}`}
-            >
-               <div className={`absolute top-1.5 w-6 h-6 bg-white rounded-full transition-all ${user.twoFactorEnabled ? 'left-8' : 'left-1.5'}`}></div>
-            </button>
-          </div>
-          <button className="px-6 py-3 border border-montesco-brown-dark/30 text-montesco-brown-dark dark:text-montesco-brown-light rounded-xl font-anton text-sm uppercase hover:bg-montesco-brown-dark hover:text-white transition-all">{t('GESTOR.SECURITY.TFA_BTN')}</button>
-        </div>
-
-        {/* Card Contraseña */}
-        <div className="p-8 border border-gray-100 dark:border-white/10 rounded-[35px] bg-gray-50 dark:bg-white/5">
-          <h4 className="text-2xl font-anton text-montesco-black dark:text-montesco-white uppercase mb-2">{t('GESTOR.SECURITY.PWD_TITLE')}</h4>
-          <p className="text-sm font-rem text-gray-500 mb-6">{t('GESTOR.SECURITY.PWD_DESC')}</p>
+      <h2 className="mb-6 text-2xl font-anton uppercase text-montesco-black dark:text-montesco-white sm:mb-8 sm:text-4xl">{t('GESTOR.SECURITY.TITLE')}</h2>
+      <div className="mb-8 w-full max-w-2xl rounded-2xl border border-gray-100 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5 sm:rounded-3xl sm:p-6 md:p-8">
+          <h4 className="mb-2 text-xl font-anton uppercase text-montesco-black dark:text-montesco-white sm:text-2xl">{t('GESTOR.SECURITY.PWD_TITLE')}</h4>
+          <p className="mb-5 text-sm text-gray-500 sm:mb-6">{t('GESTOR.SECURITY.PWD_DESC')}</p>
           {!showPwdForm ? (
             <button 
               onClick={() => setShowPwdForm(true)}
-              className="px-6 py-3 bg-montesco-brown-dark text-white rounded-xl font-anton text-sm uppercase hover:shadow-lg transition-all"
+              className="min-h-11 rounded-xl bg-montesco-brown-dark px-5 py-3 text-sm font-anton uppercase text-white transition-all hover:shadow-lg"
             >
               {t('GESTOR.SECURITY.PWD_BTN')}
             </button>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               <input 
                 type="password" 
+                autoComplete="new-password"
+                minLength={10}
+                required
                 placeholder="Nueva Contraseña" 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-4 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 text-sm"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-gray-200 bg-white p-3 text-base dark:border-white/10 dark:bg-white/10 sm:p-4 sm:text-sm"
               />
               <input 
                 type="password" 
+                autoComplete="new-password"
+                minLength={10}
+                required
                 placeholder="Confirmar Contraseña" 
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full p-4 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 text-sm"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-gray-200 bg-white p-3 text-base dark:border-white/10 dark:bg-white/10 sm:p-4 sm:text-sm"
               />
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 pt-1 sm:flex-row">
                 <button 
                   onClick={handlePasswordUpdate}
                   disabled={isUpdating}
-                  className="px-4 py-2 bg-montesco-brown-dark text-white rounded-lg font-anton text-xs uppercase"
+                  className="min-h-11 rounded-xl bg-montesco-brown-dark px-5 py-3 text-sm font-anton uppercase text-white disabled:opacity-50 sm:flex-1"
                 >
                   Guardar
                 </button>
                 <button 
-                  onClick={() => setShowPwdForm(false)}
-                  className="px-4 py-2 bg-gray-200 dark:bg-white/10 text-gray-700 dark:text-white rounded-lg font-anton text-xs uppercase"
+                  onClick={() => { setShowPwdForm(false); setPassword(''); setConfirmPassword(''); }}
+                  className="min-h-11 rounded-xl bg-gray-200 px-5 py-3 text-sm font-anton uppercase text-gray-700 dark:bg-white/10 dark:text-white sm:flex-1"
                 >
                   Cancelar
                 </button>
               </div>
             </div>
           )}
-        </div>
       </div>
     </motion.div>
   );
